@@ -105,6 +105,15 @@ public class AchievementConditionDrawer : PropertyDrawer
             EditorGUI.LabelField(labelRect, new GUIContent("Game modes:"));
             EditorGUI.PropertyField(propertyRect, property.FindPropertyRelative("gameModes"), GUIContent.none);
         }
+        else if (conditionType.enumValueFlag == (int)AchievementConditionType.FIND_HAT)
+        {
+            // Choose Hat type
+            float labelWidth = 80;
+            Rect labelRect = new Rect(position.x, position.y, labelWidth, EditorGUIUtility.singleLineHeight);
+            Rect propertyRect = new Rect(position.x + labelWidth, position.y, position.width - labelWidth, EditorGUIUtility.singleLineHeight);
+            EditorGUI.LabelField(labelRect, new GUIContent("Hat type:"));
+            EditorGUI.PropertyField(propertyRect, property.FindPropertyRelative("hatType"), GUIContent.none);
+        }
 
         EditorGUI.EndProperty();
     }

@@ -431,6 +431,31 @@ public class AchievementManager : MonoBehaviour
         List<Chapter> completedChapters = RunManager.instance.completedChaptersList;
         FrogCharacterController player = GameManager.instance.player;
         GameMode playedGameMode = RunManager.instance.playedGameModes;
+        List<HatType> hatsFoundInPlayedChapters = hatsFoundInPlayedChapters = CollectiblesManager.instance.GetFoundHats();
+
+        /*
+        // Check every played chapter.
+        foreach (Chapter chapter in completedChapters)
+        {
+            // Check every fixed collectible in the chapter.
+            foreach (FixedCollectible colletible in chapter.chapterData.specialCollectiblesOnTheMap)
+            {
+                // Is this fixed collectible a hat?
+                if (colletible.collectibleType == FixedCollectibleType.HAT)
+                {
+                    // Check all found fixed collectibles in this chapter.
+                    foreach (FixedCollectibleFound foundCollectible in chapter.fixedCollectiblesFoundList)
+                    {
+                        // Is the found collectible a hat?
+                        if (foundCollectible.collectibleIdentifier == FixedCollectibleFound.GetIdentifierFromCoordinates(colletible.tileCoordinates))
+                        {
+                            // A hat have been found in this chapter, at some point.
+                            hatsFoundInPlayedChapters.Add(colletible.collectibleHatType);
+                        }
+                    }
+                }
+            }
+        }*/
 
         List<Achievement> metaAchievements = new List<Achievement>(); // achievements that depend on other achievements
 
@@ -479,6 +504,22 @@ public class AchievementManager : MonoBehaviour
                             if ((playedGameMode & requiredGameMode) != requiredGameMode)
                             {
                                 conditionsAreMet &= false;
+                            }
+                            break;
+                        case AchievementConditionType.FIND_HAT:
+                            if (hatsFoundInPlayedChapters.Count > 0)
+                            {
+                                foreach (HatType hatType in hatsFoundInPlayedChapters)
+                                {
+                                    if (hatType == condition.hatType)
+                                    {
+                                        conditionsAreMet &= true;
+                                    }
+                                    else
+                                    {
+                                        conditionsAreMet &= false;
+                                    }
+                                }
                             }
                             break;
                         case AchievementConditionType.SPECIAL:
@@ -681,6 +722,7 @@ public class AchievementManager : MonoBehaviour
                 RunModifierManager.instance.UnlockGameMode(reward.gameMode);
                 unlockLog = $"Unlock game mode {reward.gameMode.ToString()}";
                 break;
+            // Hats on the frogifier screen are unlocked automatically after found. 
         }
         if (verbose == VerboseLevel.MAXIMAL)
         {

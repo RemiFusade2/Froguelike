@@ -47,6 +47,7 @@ public class ShopSaveData : SaveData
     public List<ShopItem> shopItems;
     public long currencySpentInShop;
     public bool shopUnlocked;
+    public bool eternalShopItemIsUnlocked;
 
     public ShopSaveData()
     {
@@ -59,6 +60,7 @@ public class ShopSaveData : SaveData
         shopItems = new List<ShopItem>();
         currencySpentInShop = 0;
         shopUnlocked = false;
+        eternalShopItemIsUnlocked = false;
     }
 }
 
@@ -137,9 +139,20 @@ public class ShopManager : MonoBehaviour
         return shopData.shopUnlocked;
     }
 
+    public bool IsEternalShopIemUnlocked()
+    {
+        return shopData.eternalShopItemIsUnlocked;
+    }
+
     public void UnlockShop()
     {
         shopData.shopUnlocked = true;
+        SaveDataManager.instance.isSaveDataDirty = true;
+    }
+
+    public void UnlockEternalShopItem()
+    {
+        shopData.eternalShopItemIsUnlocked = true;
         SaveDataManager.instance.isSaveDataDirty = true;
     }
 
@@ -508,6 +521,8 @@ public class ShopManager : MonoBehaviour
 
                 shopData.shopItems.Add(newShopItem);
             }
+
+            shopData.eternalShopItemIsUnlocked = false;
         }
         else
         {
@@ -594,21 +609,24 @@ public class ShopManager : MonoBehaviour
         // Last button is for a permanent upgrade
         // This one will be treated differently than others: no levels, not refundable, upon being bought it will display a pop up
         int permanentUpgradeCost = 100000;
-        if (GameManager.instance.gameData.availableCurrency >= permanentUpgradeCost)
+        if (IsEternalShopIemUnlocked())
         {
-            permanentUpgradeShopButton = Instantiate(availableShopItemPanelPrefab, shopPanel);
-            ShopItemButton shopEternalItemButton = permanentUpgradeShopButton.GetComponent<ShopItemButton>();
-            shopEternalItemButton.buyButton.onClick.AddListener(delegate { BuyPermanentUpgrade(); });
-            shopEternalItemButton.InitializeForPermanentUpgradeButton(availableButCantBuy: GameManager.instance.gameData.availableCurrency < permanentUpgradeCost, permanentUpgradeCost);
-            buttonCount++;
-        }
-        else
-        {
-            permanentUpgradeShopButton = Instantiate(soldOutShopItemPanelPrefab, shopPanel);
-            ShopItemButton shopEternalItemButton = permanentUpgradeShopButton.GetComponent<ShopItemButton>();
-            shopEternalItemButton.buyButton.onClick.AddListener(delegate { SoundManager.instance.PlayCantBuyItemInShopSound(); });
-            shopEternalItemButton.InitializeForPermanentUpgradeButton(availableButCantBuy: GameManager.instance.gameData.availableCurrency < permanentUpgradeCost, permanentUpgradeCost);
-            buttonCount++;
+            if (GameManager.instance.gameData.availableCurrency >= permanentUpgradeCost)
+            {
+                permanentUpgradeShopButton = Instantiate(availableShopItemPanelPrefab, shopPanel);
+                ShopItemButton shopEternalItemButton = permanentUpgradeShopButton.GetComponent<ShopItemButton>();
+                shopEternalItemButton.buyButton.onClick.AddListener(delegate { BuyPermanentUpgrade(); });
+                shopEternalItemButton.InitializeForPermanentUpgradeButton(availableButCantBuy: GameManager.instance.gameData.availableCurrency < permanentUpgradeCost, permanentUpgradeCost);
+                buttonCount++;
+            }
+            else
+            {
+                permanentUpgradeShopButton = Instantiate(soldOutShopItemPanelPrefab, shopPanel);
+                ShopItemButton shopEternalItemButton = permanentUpgradeShopButton.GetComponent<ShopItemButton>();
+                shopEternalItemButton.buyButton.onClick.AddListener(delegate { SoundManager.instance.PlayCantBuyItemInShopSound(); });
+                shopEternalItemButton.InitializeForPermanentUpgradeButton(availableButCantBuy: GameManager.instance.gameData.availableCurrency < permanentUpgradeCost, permanentUpgradeCost);
+                buttonCount++;
+            }
         }
 
         // Set size of container panel
@@ -691,6 +709,7 @@ public class ShopManager : MonoBehaviour
                 }
             }
         }
+        shopData.eternalShopItemIsUnlocked = saveData.eternalShopItemIsUnlocked;
         // Compute new starting stats bonuses
         ComputeStatsBonuses();
         // Compute current fee
