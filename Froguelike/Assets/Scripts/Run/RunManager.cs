@@ -921,6 +921,9 @@ public class RunManager : MonoBehaviour
         RunModifierManager.instance.ResetModifierValues();
         SetupModifiers(gameModes);
 
+        // Add hat.
+        RunModifierManager.instance.AddCurrentlySelectedHat();
+
         InitializeNewRun();
 
         // Pick all the items this character starts with
@@ -2631,7 +2634,7 @@ public class RunManager : MonoBehaviour
                 }
                 break;
             case CollectibleType.POWERUP_GODMODE:
-                player.ApplyGodMode(DataManager.instance.powerUpGodModeTotalDuration, DataManager.instance.powerUpGodModeBlinkingDuration);
+                player.ApplyGodMode(DataManager.instance.powerUpGodModeTotalDuration, DataManager.instance.powerUpGodModeBlinkingDuration, currentPlayedCharacter);
                 SoundManager.instance.PlayFreezeAllSound();
                 if (logsVerboseLevel == VerboseLevel.MAXIMAL)
                 {

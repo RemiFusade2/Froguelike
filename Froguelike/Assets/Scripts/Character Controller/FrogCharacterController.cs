@@ -59,6 +59,7 @@ public class FrogCharacterController : MonoBehaviour
     public int godModeOutlineWidth = 1;
     public List<Color> godModeOutlineColors;
     public GameObject superFrogOverlay;
+    public GameObject superFrogMiniOverlay;
     [Space]
     public StatsWrapper godModeStatBonuses;
 
@@ -1206,7 +1207,7 @@ public class FrogCharacterController : MonoBehaviour
         }
     }
 
-    public void ApplyGodMode(float totalDuration, float blinkDuration)
+    public void ApplyGodMode(float totalDuration, float blinkDuration, PlayableCharacter character)
     {
         superFrogMode = true;
         MusicManager.instance.PlaySuperFrogMusic(superFrogMode);
@@ -1214,7 +1215,16 @@ public class FrogCharacterController : MonoBehaviour
 
         // Outline
         SetCharacterOutline(godModeOutlineColors[0], godModeOutlineWidth);
-        superFrogOverlay.SetActive(true);
+        if (character.characterID == "MINIFROG")
+        {
+            superFrogMiniOverlay.SetActive(true);
+            superFrogOverlay.SetActive(false);
+        }
+        else
+        {
+            superFrogMiniOverlay.SetActive(false);
+            superFrogOverlay.SetActive(true);
+        }
 
         // Coroutine that will update god mode outline and eventually deactivate the god mode
         if (superFrogCoroutine != null)
@@ -1234,6 +1244,7 @@ public class FrogCharacterController : MonoBehaviour
         MusicManager.instance.PlaySuperFrogMusic(superFrogMode);
         SetCharacterOutline(godModeOutlineColors[0], 0);
         superFrogOverlay.SetActive(false);
+        superFrogMiniOverlay.SetActive(false);
         UpdateMagnetRange();
     }
 
@@ -1270,6 +1281,7 @@ public class FrogCharacterController : MonoBehaviour
         MusicManager.instance.PlaySuperFrogMusic(superFrogMode);
         SetCharacterOutline(godModeOutlineColors[0], 0);
         superFrogOverlay.SetActive(false);
+        superFrogMiniOverlay.SetActive(false);
         UpdateMagnetRange();
     }
 

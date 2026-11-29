@@ -530,7 +530,9 @@ public class GameManager : MonoBehaviour
             case RewardFeatureType.FROG_BUFF:
                 CharacterManager.instance.SetCharacterStoryCompleted("CLASSIC_FROG");
                 break;
-                // TODO add all game modes here.
+            case RewardFeatureType.ETERNAL_SHOP_ITEM:
+                ShopManager.instance.UnlockEternalShopItem();
+                break;
         }
     }
 

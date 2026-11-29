@@ -88,7 +88,6 @@ public class RunModifierManager : MonoBehaviour
         }
     }
 
-
     private void Start()
     {
         selectedGameModes = Enum.Parse<GameMode>(GameManager.instance.GetCurrentSetGameModes());
@@ -625,11 +624,17 @@ public class RunModifierManager : MonoBehaviour
             }
         }
 
-        frogCharacterController.ClearHats();
-        if (modeIsSelected) frogCharacterController.AddHat(thisToggle.hatType);
-
         GameManager.instance.SaveCurrentSetHat(selectedHatName);
         SetClearButtonInteractable();
+    }
+
+    public void AddCurrentlySelectedHat()
+    {
+        frogCharacterController.ClearHats();
+        if (selectedHatName != "NONE")
+        {
+            frogCharacterController.AddHat(DataManager.instance.GetTypeOfHatFromString(selectedHatName));
+        }
     }
 
     #endregion Hats
