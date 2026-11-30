@@ -521,6 +521,10 @@ public class AchievementManager : MonoBehaviour
                                     }
                                 }
                             }
+                            else
+                            {
+                                conditionsAreMet &= false;
+                            }
                             break;
                         case AchievementConditionType.SPECIAL:
                             switch (condition.specialKey)
