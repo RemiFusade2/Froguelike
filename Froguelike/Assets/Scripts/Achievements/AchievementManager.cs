@@ -381,9 +381,6 @@ public class AchievementManager : MonoBehaviour
                                 case AchievementConditionSpecialKey.GET_FIRST_ETERNAL:
                                     conditionsAreMet &= (CharacterManager.instance.AreAnyEternalsGained());
                                     break;
-                                case AchievementConditionSpecialKey.GET_ALL_ETERNALS:
-                                    conditionsAreMet &= (CharacterManager.instance.AreAllEternalsGained());
-                                    break;
                                 default:
                                     conditionsAreMet = false;
                                     break;
@@ -589,9 +586,6 @@ public class AchievementManager : MonoBehaviour
                                     break;
                                 case AchievementConditionSpecialKey.GET_FIRST_ETERNAL:
                                     conditionsAreMet &= (CharacterManager.instance.AreAnyEternalsGained());
-                                    break;
-                                case AchievementConditionSpecialKey.GET_ALL_ETERNALS:
-                                    conditionsAreMet &= (CharacterManager.instance.AreAllEternalsGained());
                                     break;
                             }
                             break;

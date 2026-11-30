@@ -340,9 +340,9 @@ public class CharacterManager : MonoBehaviour
 
     public void UpdateModifierIconsOnCharacterSelection()
     {
-        if (charactersData.availableGameModes != GameMode.NONE)
+        if (charactersData.availableGameModes != GameMode.NONE && currentSelectedCharacter.unlocked)
         {
-            modifierNoteGO.SetActive(true);
+            ShowToModifiersButton(true);
             int slotIndex = 0;
             string currentGameModes = GameManager.instance.GetCurrentSetGameModes();
             // Show icons.
@@ -383,8 +383,13 @@ public class CharacterManager : MonoBehaviour
         }
         else
         {
-            modifierNoteGO.SetActive(false);
+            ShowToModifiersButton(false);
         }
+    }
+
+    private void ShowToModifiersButton(bool show)
+    {
+        modifierNoteGO.SetActive(show);
     }
 
     public void SetModifierButtonAsSelected()
@@ -451,6 +456,9 @@ public class CharacterManager : MonoBehaviour
 
         // Update stats
         UpdateStatsList();
+
+        // Show or hide to modifier button.
+        ShowToModifiersButton(selectedCharacter.unlocked);
     }
 
     public void ReloadCharacterStats()
@@ -835,29 +843,6 @@ public class CharacterManager : MonoBehaviour
         }
 
         return eternalGained;
-    }
-
-    public bool AreAllEternalsGained()
-    {
-        List<StatValue> allPermanentUpgradeStats = new List<StatValue>();
-
-        foreach (RunPermanentUpgradeItemData permanentUpgrade in RunItemManager.instance.allPermanentUpgradeRunItemsScriptableObjects)
-        {
-            foreach (StatValue effect in permanentUpgrade.effect.statUpgrades.statsList)
-            {
-                allPermanentUpgradeStats.Add(effect);
-            }
-        }
-
-        List<StatValue> minifrogPermanentUpgrades = charactersData.charactersList.Find(x => x.characterID == "MINIFROG").characterStatsIncrements.statsList;
-        if (allPermanentUpgradeStats.Count == minifrogPermanentUpgrades.Count)
-        {
-            return true;
-        }
-        else
-        {
-            return false;
-        }
     }
 
     public bool IsCharacterUnlocked(string characterID)

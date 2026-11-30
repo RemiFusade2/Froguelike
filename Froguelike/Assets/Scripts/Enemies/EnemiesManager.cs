@@ -2634,6 +2634,7 @@ public class EnemiesManager : MonoBehaviour
         // Remove visual effect on the enemy
         //enemyInstance.RemoveOutline();
         enemyInstance.RemoveOverlay();
+        enemyInstance.enemyTruceParticles.Stop();
 
         // Spawn rewards for bounties
         if (enemyInstance.bountyBug != null)
