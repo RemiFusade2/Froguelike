@@ -42,22 +42,14 @@ public class CharacterStatLine : MonoBehaviour
             nameTextMesh.SetText(longName);
 
             // Values
-            string totalValueSign = (totalValue >= 0) ? "+" : "";
-
             string frogValueStr = frogIsUnlocked ? GetStringForValue(frogValue, usePercent) : "?";
             string shopValueStr = GetStringForValue(shopValue, usePercent);
+            string totalValueStr = frogIsUnlocked ? GetStringForValue(totalValue, usePercent) : "?";
 
-            if (usePercent)
-            {
-                totalValueTextMesh.SetText($"{totalValueSign}{totalValue.ToString("P0").Replace(" ٪", "%")}{unit}");
-            }
-            else
-            {
-                totalValueTextMesh.SetText($"{totalValue.ToString()}{unit}");
-            }
             frogValueTextMesh.SetText(frogValueStr);
             frogValueTextMesh.color = hasEternalUpgrade ? eternalTextColor : defaultTextColor;
             shopValueTextMesh.SetText(shopValueStr);
+            totalValueTextMesh.SetText(totalValueStr);
         }
     }
 }

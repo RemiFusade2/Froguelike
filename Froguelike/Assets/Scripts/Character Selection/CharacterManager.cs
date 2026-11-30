@@ -340,9 +340,9 @@ public class CharacterManager : MonoBehaviour
 
     public void UpdateModifierIconsOnCharacterSelection()
     {
-        if (charactersData.availableGameModes != GameMode.NONE)
+        if (charactersData.availableGameModes != GameMode.NONE && currentSelectedCharacter.unlocked)
         {
-            modifierNoteGO.SetActive(true);
+            ShowToModifiersButton(true);
             int slotIndex = 0;
             string currentGameModes = GameManager.instance.GetCurrentSetGameModes();
             // Show icons.
@@ -383,8 +383,13 @@ public class CharacterManager : MonoBehaviour
         }
         else
         {
-            modifierNoteGO.SetActive(false);
+            ShowToModifiersButton(false);
         }
+    }
+
+    private void ShowToModifiersButton(bool show)
+    {
+        modifierNoteGO.SetActive(show);
     }
 
     public void SetModifierButtonAsSelected()
@@ -451,6 +456,9 @@ public class CharacterManager : MonoBehaviour
 
         // Update stats
         UpdateStatsList();
+
+        // Show or hide to modifier button.
+        ShowToModifiersButton(selectedCharacter.unlocked);
     }
 
     public void ReloadCharacterStats()
@@ -561,7 +569,7 @@ public class CharacterManager : MonoBehaviour
 
                 bool ignoreEternals = (RunModifierManager.instance.selectedGameModes & GameMode.IGNORE_ETERNALS) == GameMode.IGNORE_ETERNALS;
                 statValue = totalStatList.FirstOrDefault(x => x.stat == stat);
-                bool hasEternals = ignoreEternals ? false : currentSelectedCharacter.characterStatsIncrements.statsList.Contains(statValue);
+                bool hasEternals = ignoreEternals ? false : currentSelectedCharacter.characterStatsIncrements != null ? currentSelectedCharacter.characterStatsIncrements.statsList.Contains(statValue) : false;
                 statLineScript.Initialize(stat, totalValue, frogValue, shopValue, currentSelectedCharacter.unlocked, hasEternals);
 
                 lineCount++;
@@ -736,6 +744,11 @@ public class CharacterManager : MonoBehaviour
                 character.runStartedWith = (characterFromSave.wonWith > characterFromSave.runStartedWith) ? characterFromSave.wonWith : characterFromSave.runStartedWith;
                 character.wonWith = characterFromSave.wonWith;
                 character.characterStatsIncrements = characterFromSave.characterStatsIncrements;
+
+                if (character.characterStatsIncrements == null)
+                {
+                    character.characterStatsIncrements = new StatsWrapper();
+                }
             }
         }
 
@@ -822,7 +835,7 @@ public class CharacterManager : MonoBehaviour
         bool eternalGained = false;
         foreach (PlayableCharacter character in charactersData.charactersList)
         {
-            if (character.characterStatsIncrements.statsList.Count > 0)
+            if (character.characterStatsIncrements != null && character.characterStatsIncrements.statsList.Count > 0)
             {
                 eternalGained = true;
                 return eternalGained;
@@ -830,29 +843,6 @@ public class CharacterManager : MonoBehaviour
         }
 
         return eternalGained;
-    }
-
-    public bool AreAllEternalsGained()
-    {
-        List<StatValue> allPermanentUpgradeStats = new List<StatValue>();
-
-        foreach (RunPermanentUpgradeItemData permanentUpgrade in RunItemManager.instance.allPermanentUpgradeRunItemsScriptableObjects)
-        {
-            foreach (StatValue effect in permanentUpgrade.effect.statUpgrades.statsList)
-            {
-                allPermanentUpgradeStats.Add(effect);
-            }
-        }
-
-        List<StatValue> minifrogPermanentUpgrades = charactersData.charactersList.Find(x => x.characterID == "MINIFROG").characterStatsIncrements.statsList;
-        if (allPermanentUpgradeStats.Count == minifrogPermanentUpgrades.Count)
-        {
-            return true;
-        }
-        else
-        {
-            return false;
-        }
     }
 
     public bool IsCharacterUnlocked(string characterID)

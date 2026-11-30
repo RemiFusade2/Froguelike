@@ -1438,7 +1438,11 @@ public class EnemiesManager : MonoBehaviour
         enemyInstance.HPMax = (enemyInstance.enemyInfo.enemyData.maxHP * hpMultiplier);
 
         // Game mode HP multiplier
-        enemyInstance.HPMax *= RunManager.instance.gameModeBugHPMultiplier;
+        if (bounty == null)
+        {
+            enemyInstance.HPMax *= RunManager.instance.gameModeBugHPMultiplier;
+        }
+
         if (RunManager.instance.IsCurrentRunEndless())
         {
             enemyInstance.HPMax *= (1 + (RunManager.instance.CurrentRunPlayTime() / 1200)); // double in 20mn
@@ -2508,7 +2512,11 @@ public class EnemiesManager : MonoBehaviour
         }
 
         // Game mode speed multiplier
-        actualSpeed *= RunManager.instance.gameModeBugSpeedMultiplier;
+        if (enemy.bountyBug == null)
+        {
+            actualSpeed *= RunManager.instance.gameModeBugSpeedMultiplier;
+        }
+
         if (RunManager.instance.IsCurrentRunEndless())
         {
             float endlessSpeedMultiplier = (1 + (RunManager.instance.CurrentRunPlayTime() / 2400)); // double in 40mn
@@ -2634,6 +2642,7 @@ public class EnemiesManager : MonoBehaviour
         // Remove visual effect on the enemy
         //enemyInstance.RemoveOutline();
         enemyInstance.RemoveOverlay();
+        enemyInstance.enemyTruceParticles.Stop();
 
         // Spawn rewards for bounties
         if (enemyInstance.bountyBug != null)
