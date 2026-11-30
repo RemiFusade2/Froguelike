@@ -1084,7 +1084,10 @@ public class FrogCharacterController : MonoBehaviour
                 damage = enemyData.damage * damageFactor;
 
                 // Game mode damage multiplier
-                damage *= RunManager.instance.gameModeBugDamageMultiplier;
+                if (enemy.bountyBug == null)
+                {
+                    damage *= RunManager.instance.gameModeBugDamageMultiplier;
+                }
 
                 if (RunManager.instance.IsCurrentRunEndless())
                 {
