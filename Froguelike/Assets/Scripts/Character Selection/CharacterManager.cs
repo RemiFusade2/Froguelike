@@ -561,7 +561,7 @@ public class CharacterManager : MonoBehaviour
 
                 bool ignoreEternals = (RunModifierManager.instance.selectedGameModes & GameMode.IGNORE_ETERNALS) == GameMode.IGNORE_ETERNALS;
                 statValue = totalStatList.FirstOrDefault(x => x.stat == stat);
-                bool hasEternals = ignoreEternals ? false : currentSelectedCharacter.characterStatsIncrements.statsList.Contains(statValue);
+                bool hasEternals = ignoreEternals ? false : currentSelectedCharacter.characterStatsIncrements != null ? currentSelectedCharacter.characterStatsIncrements.statsList.Contains(statValue) : false;
                 statLineScript.Initialize(stat, totalValue, frogValue, shopValue, currentSelectedCharacter.unlocked, hasEternals);
 
                 lineCount++;
@@ -736,6 +736,11 @@ public class CharacterManager : MonoBehaviour
                 character.runStartedWith = (characterFromSave.wonWith > characterFromSave.runStartedWith) ? characterFromSave.wonWith : characterFromSave.runStartedWith;
                 character.wonWith = characterFromSave.wonWith;
                 character.characterStatsIncrements = characterFromSave.characterStatsIncrements;
+
+                if (character.characterStatsIncrements == null)
+                {
+                    character.characterStatsIncrements = new StatsWrapper();
+                }
             }
         }
 
@@ -822,7 +827,7 @@ public class CharacterManager : MonoBehaviour
         bool eternalGained = false;
         foreach (PlayableCharacter character in charactersData.charactersList)
         {
-            if (character.characterStatsIncrements.statsList.Count > 0)
+            if (character.characterStatsIncrements != null && character.characterStatsIncrements.statsList.Count > 0)
             {
                 eternalGained = true;
                 return eternalGained;
