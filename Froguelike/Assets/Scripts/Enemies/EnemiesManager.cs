@@ -2257,8 +2257,8 @@ public class EnemiesManager : MonoBehaviour
         SetOverlayColor(enemy, xpOverlayColor, 0.3f);
         enemy.enemyXPParticles.Play();
 
-        // Spawn 1 XP.
-        CollectiblesManager.instance.SpawnCollectible(enemy.enemyTransform.position, CollectibleType.XP_BONUS, 1, 1);
+        // Spawn 5 XP.
+        CollectiblesManager.instance.SpawnCollectible(enemy.enemyTransform.position, CollectibleType.XP_BONUS, 5, 1);
     }
 
     public void ApplyGlobalFreezeEffect()
@@ -2738,7 +2738,11 @@ public class EnemiesManager : MonoBehaviour
 
                 if (applyXPEffect)
                 {
-                    RealXPEarned += tongue.xpEffect;
+                    RealXPEarned *= (1 + tongue.xpEffect);
+                    if (RealXPEarned < 50)
+                    {
+                        RealXPEarned = 50;
+                    }
                 }
 
 

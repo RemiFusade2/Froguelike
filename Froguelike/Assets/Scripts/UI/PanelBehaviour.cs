@@ -59,19 +59,15 @@ public class PanelBehaviour : MonoBehaviour
         // Hard.
         bool modeIsOn = (gameModes & GameMode.HARD) == GameMode.HARD;
         hardToggle.toggle.isOn = modeIsOn;
-        hardToggle.staticCheckmark.SetActive(modeIsOn);
         // Harder.
         modeIsOn = (gameModes & GameMode.HARDER) == GameMode.HARDER;
         harderToggle.toggle.isOn = modeIsOn;
-        harderToggle.staticCheckmark.SetActive(modeIsOn);
         // Hardest.
         modeIsOn = (gameModes & GameMode.HARDEST) == GameMode.HARDEST;
         hardestToggle.toggle.isOn = modeIsOn;
-        hardestToggle.staticCheckmark.SetActive(modeIsOn);
         // Harder.
         modeIsOn = (gameModes & GameMode.HARDESTER) == GameMode.HARDESTER;
         hardesterToggle.toggle.isOn = modeIsOn;
-        hardesterToggle.staticCheckmark.SetActive(modeIsOn);
     }
 
     public void SetTimeCheckmarks(GameMode gameModes)
@@ -92,19 +88,15 @@ public class PanelBehaviour : MonoBehaviour
         // Up one.
         bool modeIsOn = (gameModes & GameMode.BUGS_UP) == GameMode.BUGS_UP;
         upOneToggle.toggle.isOn = modeIsOn;
-        upOneToggle.GetComponent<ModifierToggleBehaviour>().staticCheckmark.SetActive(modeIsOn);
         // Down one.
         modeIsOn = (gameModes & GameMode.BUGS_DOWN) == GameMode.BUGS_DOWN;
         downOneToggle.toggle.isOn = modeIsOn;
-        downOneToggle.GetComponent<ModifierToggleBehaviour>().staticCheckmark.SetActive(modeIsOn);
         // Max.
         modeIsOn = (gameModes & GameMode.BUGS_MAX) == GameMode.BUGS_MAX;
         maxToggle.toggle.isOn = modeIsOn;
-        maxToggle.GetComponent<ModifierToggleBehaviour>().staticCheckmark.SetActive(modeIsOn);
         // Min.
         modeIsOn = (gameModes & GameMode.BUGS_MIN) == GameMode.BUGS_MIN;
         minToggle.toggle.isOn = modeIsOn;
-        minToggle.GetComponent<ModifierToggleBehaviour>().staticCheckmark.SetActive(modeIsOn);
     }
 
     public void SetPowerupsCheckmarks(GameMode gameModes)
@@ -112,35 +104,27 @@ public class PanelBehaviour : MonoBehaviour
         // Freeze.
         bool modeIsOn = (gameModes & GameMode.POWER_UP_FREEZE) == GameMode.POWER_UP_FREEZE;
         freezeToggle.toggle.isOn = modeIsOn;
-        freezeToggle.GetComponent<ModifierToggleBehaviour>().staticCheckmark.SetActive(modeIsOn);
         // Poison.
         modeIsOn = (gameModes & GameMode.POWER_UP_POISON) == GameMode.POWER_UP_POISON;
         poisonToggle.toggle.isOn = modeIsOn;
-        poisonToggle.GetComponent<ModifierToggleBehaviour>().staticCheckmark.SetActive(modeIsOn);
         // Curse.
         modeIsOn = (gameModes & GameMode.POWER_UP_CURSE) == GameMode.POWER_UP_CURSE;
         curseToggle.toggle.isOn = modeIsOn;
-        curseToggle.GetComponent<ModifierToggleBehaviour>().staticCheckmark.SetActive(modeIsOn);
         // Super frog.
         modeIsOn = (gameModes & GameMode.POWER_UP_SUPERFROG) == GameMode.POWER_UP_SUPERFROG;
         superfrogToggle.toggle.isOn = modeIsOn;
-        superfrogToggle.GetComponent<ModifierToggleBehaviour>().staticCheckmark.SetActive(modeIsOn);
         // Party.
         modeIsOn = (gameModes & GameMode.POWER_UP_PARTY) == GameMode.POWER_UP_PARTY;
         partyToggle.toggle.isOn = modeIsOn;
-        partyToggle.GetComponent<ModifierToggleBehaviour>().staticCheckmark.SetActive(modeIsOn);
         // Goop.
         modeIsOn = (gameModes & GameMode.POWER_UP_GOOP) == GameMode.POWER_UP_GOOP;
         goopToggle.toggle.isOn = modeIsOn;
-        goopToggle.GetComponent<ModifierToggleBehaviour>().staticCheckmark.SetActive(modeIsOn);
         // Up.
         modeIsOn = (gameModes & GameMode.POWER_UP_UP) == GameMode.POWER_UP_UP;
         upBugToggle.toggle.isOn = modeIsOn;
-        upBugToggle.GetComponent<ModifierToggleBehaviour>().staticCheckmark.SetActive(modeIsOn);
         // Down.
         modeIsOn = (gameModes & GameMode.POWER_UP_DOWN) == GameMode.POWER_UP_DOWN;
         downBugToggle.toggle.isOn = modeIsOn;
-        downBugToggle.GetComponent<ModifierToggleBehaviour>().staticCheckmark.SetActive(modeIsOn);
     }
 
     public void SetEternalsCheckmarks(GameMode gameModes)
@@ -148,7 +132,6 @@ public class PanelBehaviour : MonoBehaviour
         // Eternals.
         bool modeIsOn = (gameModes & GameMode.IGNORE_ETERNALS) == GameMode.IGNORE_ETERNALS;
         eternalsToggle.toggle.isOn = modeIsOn;
-        eternalsToggle.GetComponent<ModifierToggleBehaviour>().staticCheckmark.SetActive(modeIsOn);
     }
 
     public void SetHatCheckmarks(HatType hatType)
@@ -168,7 +151,6 @@ public class PanelBehaviour : MonoBehaviour
             if (hatToggle.hatType == hatType)
             {
                 hatToggle.thisToggle.isOn = true;
-                hatToggle.thisToggle.GetComponent<ModifierToggleBehaviour>().staticCheckmark.SetActive(true);
             }
         }
     }

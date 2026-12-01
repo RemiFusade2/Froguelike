@@ -9,7 +9,6 @@ public class ModifierToggleBehaviour : MonoBehaviour, ISelectHandler
 {
     [Header("References")]
     public Toggle toggle;
-    public GameObject staticCheckmark;
     public GameObject modifierIcon;
     public GameObject questionmarkIcon;
     public GameObject modifierNameText;
@@ -32,14 +31,8 @@ public class ModifierToggleBehaviour : MonoBehaviour, ISelectHandler
         unknownText.SetActive(!interactable);
     }
 
-    public void SetCheckmark()
-    {
-        staticCheckmark.SetActive(toggle.isOn);
-    }
-
     public void ResetToggle()
     {
         toggle.isOn = false;
-        SetCheckmark();
     }
 }
