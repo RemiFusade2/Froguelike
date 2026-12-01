@@ -1198,6 +1198,9 @@ public class EnemiesManager : MonoBehaviour
             enemyInstance.RemoveOutline();
         }
 
+        // Remove truce particles.
+        enemyInstance.enemyTruceParticles.Stop();
+
         if (verbose == VerboseLevel.MAXIMAL)
         {
             Debug.Log($"ResetEnemyValues {enemyData.enemyName} with move pattern {movePattern.movePatternType.ToString()}.");
@@ -2739,9 +2742,9 @@ public class EnemiesManager : MonoBehaviour
                 if (applyXPEffect)
                 {
                     RealXPEarned *= (1 + tongue.xpEffect);
-                    if (RealXPEarned < 50)
+                    if (RealXPEarned < 40)
                     {
-                        RealXPEarned = 50;
+                        RealXPEarned = 40;
                     }
                 }
 
