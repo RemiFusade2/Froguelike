@@ -286,26 +286,32 @@ public class MapBehaviour : MonoBehaviour
                         superCollectibleOnCurrentTile.foundCollectibleTitle = "You find";
                         superCollectibleOnCurrentTile.collectibleDescription = "It looks good";
                         superCollectibleOnCurrentTile.collectibleType = FixedCollectibleType.HAT;
-                        superCollectibleOnCurrentTile.collectibleHatType = (HatType)Random.Range(0, 4);
-                        switch (superCollectibleOnCurrentTile.collectibleHatType)
+                        // Check if any hats were ever found, only spawn found hats.
+                        List<HatType> foundHats = CollectiblesManager.instance.GetFoundHats();
+                        if (foundHats.Count > 0)
                         {
-                            case HatType.FANCY_HAT:
-                                superCollectibleOnCurrentTile.collectibleName = "A Fancy Hat";
-                                break;
-                            case HatType.FASHION_HAT:
-                                superCollectibleOnCurrentTile.collectibleName = "A Fashionable Hat";
-                                break;
-                            case HatType.SUN_HAT:
-                                superCollectibleOnCurrentTile.collectibleName = "A Sun Hat";
-                                break;
-                            default:
-                                int hatValue = Random.Range(0, 3);
-                                superCollectibleOnCurrentTile.collectibleHatType = hatValue == 0 ? HatType.BOW_BLUE : (hatValue == 0 ? HatType.BOW_PURPLE : HatType.BOW_RED);
-                                superCollectibleOnCurrentTile.collectibleName = "A Bow";
-                                break;
+                            HatType choosenHat = foundHats[Random.Range(0, foundHats.Count)];
+                            superCollectibleOnCurrentTile.collectibleHatType = choosenHat;
+                            switch (superCollectibleOnCurrentTile.collectibleHatType)
+                            {
+                                case HatType.FANCY_HAT:
+                                    superCollectibleOnCurrentTile.collectibleName = "A Fancy Hat";
+                                    break;
+                                case HatType.FASHION_HAT:
+                                    superCollectibleOnCurrentTile.collectibleName = "A Fashionable Hat";
+                                    break;
+                                case HatType.SUN_HAT:
+                                    superCollectibleOnCurrentTile.collectibleName = "A Sun Hat";
+                                    break;
+                                default:
+                                    int hatValue = Random.Range(0, 3);
+                                    superCollectibleOnCurrentTile.collectibleHatType = hatValue == 0 ? HatType.BOW_BLUE : (hatValue == 0 ? HatType.BOW_PURPLE : HatType.BOW_RED);
+                                    superCollectibleOnCurrentTile.collectibleName = "A Bow";
+                                    break;
+                            }
+                            superCollectibleOnCurrentTile.acceptCollectibleStr = "Take";
+                            superCollectibleOnCurrentTile.refuseCollectibleStr = "Leave";
                         }
-                        superCollectibleOnCurrentTile.acceptCollectibleStr = "Take";
-                        superCollectibleOnCurrentTile.refuseCollectibleStr = "Leave";
                     }
                     else
                     {
