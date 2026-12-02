@@ -207,7 +207,7 @@ public class ShopManager : MonoBehaviour
     public void BuyPermanentUpgrade()
     {
         // Get the cost of that upgrade
-        int itemCost = 100000;
+        int itemCost = 20000;
         if (GameManager.instance.gameData.availableCurrency >= itemCost)
         {
             EventSystem.current.currentSelectedGameObject.name = "old";
@@ -608,7 +608,7 @@ public class ShopManager : MonoBehaviour
 
         // Last button is for a permanent upgrade
         // This one will be treated differently than others: no levels, not refundable, upon being bought it will display a pop up
-        int permanentUpgradeCost = 100000;
+        int permanentUpgradeCost = 20000;
         if (IsEternalShopIemUnlocked())
         {
             if (GameManager.instance.gameData.availableCurrency >= permanentUpgradeCost)

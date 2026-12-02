@@ -72,6 +72,7 @@ public class UIManager : MonoBehaviour
     [Header("Disclaimers")]
     public DisclaimerScreen DemoDisclaimerScreen;
     public DisclaimerScreen EADisclaimerScreen;
+    public DisclaimerScreen PrologueDisclaimerScreen;
 
     [Header("Error pop ups")]
     public GameObject saveFileCorruptedPopUp;
@@ -163,7 +164,7 @@ public class UIManager : MonoBehaviour
         UpdateDemoPanels();
         SetScreenInteractability(pausePanel, false);
 
-        string versionNumber = BuildManager.instance.demoBuild ? "Demo." : "Early Access.";
+        string versionNumber = BuildManager.instance.demoBuild ? "Demo." : "";
         versionNumberText.text = versionNumber + BuildManager.instance.versionNumber;
     }
 
@@ -769,6 +770,10 @@ public class UIManager : MonoBehaviour
             if (BuildManager.instance.demoBuild && BuildManager.instance.showDemoDisclaimer)
             {
                 result = DemoDisclaimerScreen;
+            }
+            else if (!BuildManager.instance.demoBuild && BuildManager.instance.showPrologue)
+            {
+                result = PrologueDisclaimerScreen;
             }
             else if (!BuildManager.instance.demoBuild && BuildManager.instance.showEADisclaimer)
             {

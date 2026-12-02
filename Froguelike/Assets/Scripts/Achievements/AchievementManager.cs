@@ -428,31 +428,7 @@ public class AchievementManager : MonoBehaviour
         List<Chapter> completedChapters = RunManager.instance.completedChaptersList;
         FrogCharacterController player = GameManager.instance.player;
         GameMode playedGameMode = RunManager.instance.playedGameModes;
-        List<HatType> hatsFoundInPlayedChapters = hatsFoundInPlayedChapters = CollectiblesManager.instance.GetFoundHats();
-
-        /*
-        // Check every played chapter.
-        foreach (Chapter chapter in completedChapters)
-        {
-            // Check every fixed collectible in the chapter.
-            foreach (FixedCollectible colletible in chapter.chapterData.specialCollectiblesOnTheMap)
-            {
-                // Is this fixed collectible a hat?
-                if (colletible.collectibleType == FixedCollectibleType.HAT)
-                {
-                    // Check all found fixed collectibles in this chapter.
-                    foreach (FixedCollectibleFound foundCollectible in chapter.fixedCollectiblesFoundList)
-                    {
-                        // Is the found collectible a hat?
-                        if (foundCollectible.collectibleIdentifier == FixedCollectibleFound.GetIdentifierFromCoordinates(colletible.tileCoordinates))
-                        {
-                            // A hat have been found in this chapter, at some point.
-                            hatsFoundInPlayedChapters.Add(colletible.collectibleHatType);
-                        }
-                    }
-                }
-            }
-        }*/
+        List<HatType> hatsFoundInPlayedChapters = CollectiblesManager.instance.GetFoundHats();
 
         List<Achievement> metaAchievements = new List<Achievement>(); // achievements that depend on other achievements
 

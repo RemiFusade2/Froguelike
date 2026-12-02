@@ -343,6 +343,19 @@ public class CharacterManager : MonoBehaviour
         if (charactersData.availableGameModes != GameMode.NONE && currentSelectedCharacter.unlocked)
         {
             ShowToModifiersButton(true);
+        }
+        else
+        {
+            ShowToModifiersButton(false);
+        }
+    }
+
+    private void ShowToModifiersButton(bool show)
+    {
+        modifierNoteGO.SetActive(show);
+
+        if (show)
+        {
             int slotIndex = 0;
             string currentGameModes = GameManager.instance.GetCurrentSetGameModes();
             // Show icons.
@@ -379,17 +392,7 @@ public class CharacterManager : MonoBehaviour
                 clearButtonGO.GetComponent<Button>().interactable = true;
                 clearButtonGO.GetComponent<CanvasGroup>().blocksRaycasts = true;
             }
-
         }
-        else
-        {
-            ShowToModifiersButton(false);
-        }
-    }
-
-    private void ShowToModifiersButton(bool show)
-    {
-        modifierNoteGO.SetActive(show);
     }
 
     public void SetModifierButtonAsSelected()
@@ -458,7 +461,14 @@ public class CharacterManager : MonoBehaviour
         UpdateStatsList();
 
         // Show or hide to modifier button.
-        ShowToModifiersButton(selectedCharacter.unlocked);
+        if (charactersData.availableGameModes != GameMode.NONE)
+        {
+            ShowToModifiersButton(selectedCharacter.unlocked);
+        }
+        else
+        {
+            ShowToModifiersButton(false);
+        }
     }
 
     public void ReloadCharacterStats()

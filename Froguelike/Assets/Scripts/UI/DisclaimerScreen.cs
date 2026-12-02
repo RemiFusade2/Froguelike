@@ -38,8 +38,8 @@ public class DisclaimerScreen : MonoBehaviour
             }
             else
             {
-                // EA disclaimer
-                showDisclaimer = settingsMenu.IsEADisclaimerOn();
+                // Prologue
+                showDisclaimer = settingsMenu.IsPrologueOn();
             }
         }
         return showDisclaimer;
@@ -83,8 +83,8 @@ public class DisclaimerScreen : MonoBehaviour
             }
             else
             {
-                // EA disclaimer
-                settingsMenu.SetEADisclaimerOn(showDisclaimer);
+                // Prologue
+                settingsMenu.SetPrologueOn(showDisclaimer);
             }
         }
 
