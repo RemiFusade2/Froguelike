@@ -340,7 +340,7 @@ public class CharacterManager : MonoBehaviour
 
     public void UpdateModifierIconsOnCharacterSelection()
     {
-        if (charactersData.availableGameModes != GameMode.NONE && currentSelectedCharacter.unlocked)
+        if ((charactersData.availableGameModes != GameMode.NONE || CollectiblesManager.instance.GetFoundHats().Count > 0) && currentSelectedCharacter.unlocked)
         {
             ShowToModifiersButton(true);
         }
@@ -461,7 +461,7 @@ public class CharacterManager : MonoBehaviour
         UpdateStatsList();
 
         // Show or hide to modifier button.
-        if (charactersData.availableGameModes != GameMode.NONE)
+        if (charactersData.availableGameModes != GameMode.NONE || CollectiblesManager.instance.GetFoundHats().Count > 0)
         {
             ShowToModifiersButton(selectedCharacter.unlocked);
         }

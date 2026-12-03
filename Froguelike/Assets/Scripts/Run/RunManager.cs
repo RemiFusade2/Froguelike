@@ -17,8 +17,8 @@ public enum GameMode
     NONE = 0,
     HARD = 1, // +50%
     HARDER = 1 << 1, // +100%
-    HARDEST = 1 << 2, // +250%
-    HARDESTER = 1 << 3, // +500%
+    HARDEST = 1 << 2, // +200%
+    HARDESTER = 1 << 3, // +400%
     TIME_HALF = 1 << 4,
     TIME_DOUBLE = 1 << 5,
     BUGS_UP = 1 << 6, // All bugs one tier up (if possible)

@@ -273,8 +273,8 @@ public class PanelBehaviour : MonoBehaviour
         eternalsToggle.SetInteractability(IsGameModeUnlocked(GameMode.IGNORE_ETERNALS));
 
         // Hats.
-        List<HatType> foundHats = CollectiblesManager.instance.GetFoundHats();
-        if (foundHats.Count == 0)
+        List<HatType> unlockedHats = AchievementManager.instance.GetAchievedHatTypes();
+        if (unlockedHats.Count == 0)
         {
             hatsPanelTitleText.SetActive(false);
             hatsPanelTitleUnknown.SetActive(true);
@@ -287,7 +287,7 @@ public class PanelBehaviour : MonoBehaviour
 
         foreach (HatToggle hatToggle in hatToggles)
         {
-            if (foundHats.Contains(hatToggle.GetComponent<HatToggle>().hatType))
+            if (unlockedHats.Contains(hatToggle.GetComponent<HatToggle>().hatType))
             {
                 hatToggle.GetComponent<ModifierToggleBehaviour>().SetInteractability(true);
             }

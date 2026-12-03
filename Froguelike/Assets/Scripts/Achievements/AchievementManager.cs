@@ -474,7 +474,21 @@ public class AchievementManager : MonoBehaviour
                             break;
                         case AchievementConditionType.GAME_MODE:
                             GameMode requiredGameMode = condition.gameModes;
-                            if ((playedGameMode & requiredGameMode) != requiredGameMode)
+                            if (requiredGameMode == GameMode.HARDER)
+                            {
+                                if (playedGameMode != GameMode.HARDER && playedGameMode != (GameMode.HARD | GameMode.HARDER))
+                                {
+                                    conditionsAreMet &= false;
+                                }
+                            }
+                            else if (requiredGameMode == GameMode.HARDEST)
+                            {
+                                if (playedGameMode != GameMode.HARDEST && playedGameMode != (GameMode.HARD | GameMode.HARDEST) && playedGameMode != (GameMode.HARDER | GameMode.HARDEST) && playedGameMode != (GameMode.HARD | GameMode.HARDER | GameMode.HARDEST))
+                                {
+                                    conditionsAreMet &= false;
+                                }
+                            }
+                            else if ((playedGameMode & requiredGameMode) != requiredGameMode)
                             {
                                 conditionsAreMet &= false;
                             }
@@ -482,17 +496,16 @@ public class AchievementManager : MonoBehaviour
                         case AchievementConditionType.FIND_HAT:
                             if (hatsFoundInPlayedChapters.Count > 0)
                             {
+                                bool hatIsFound = false;
                                 foreach (HatType hatType in hatsFoundInPlayedChapters)
                                 {
                                     if (hatType == condition.hatType)
                                     {
-                                        conditionsAreMet &= true;
-                                    }
-                                    else
-                                    {
-                                        conditionsAreMet &= false;
+                                        hatIsFound = true;
                                     }
                                 }
+
+                                conditionsAreMet &= hatIsFound;
                             }
                             else
                             {
@@ -888,6 +901,34 @@ public class AchievementManager : MonoBehaviour
 
         // Set scroll bar
         achievementsScrollbar.SetCursorCentered(entryCount <= 11);
+    }
+
+    public List<HatType> GetAchievedHatTypes()
+    {
+        List<HatType> unlockedHats = new List<HatType>();
+
+        foreach (Achievement achievement in achievementsData.achievementsList)
+        {
+            if (achievement.unlocked)
+            {
+                foreach (AchievementCondition condition in achievement.achievementData.conditionsList)
+                {
+                    switch (condition.conditionType)
+                    {
+                        case AchievementConditionType.FIND_HAT:
+                            if (!unlockedHats.Contains(condition.hatType))
+                            {
+                                unlockedHats.Add(condition.hatType);
+                            }
+                            break;
+                        default:
+                            break;
+                    }
+                }
+            }
+        }
+
+        return unlockedHats;
     }
 
     public bool IsChapterPartOfALockedAchievement(Chapter chapter)
