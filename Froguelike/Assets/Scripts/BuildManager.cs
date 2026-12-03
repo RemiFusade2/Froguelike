@@ -36,6 +36,9 @@ public class BuildManager : MonoBehaviour
     [Header("Settings - Version number")]
     public string versionNumber = "0.0.0";
 
+    [Header("Settings - Full release")]
+    public bool showPrologue = false;
+
     [Header("Settings - EA")]
     public bool showEADisclaimer = false;
     public PowerUpType availablePowerUpsInEA;

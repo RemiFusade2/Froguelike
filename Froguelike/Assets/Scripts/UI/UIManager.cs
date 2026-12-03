@@ -58,6 +58,9 @@ public class UIManager : MonoBehaviour
     [Header("Character Selection")]
     public GameObject characterSelectionScreen;
     public GameObject characterSelectionGridLayoutGroup;
+    public GameObject characterSelectionBookImage;
+    public GameObject modifierScreen;
+    public HalfBookmarkBehaviour backToSelectionButton;
 
     [Header("Settings Screen")]
     public GameObject settingsScreen;
@@ -69,6 +72,7 @@ public class UIManager : MonoBehaviour
     [Header("Disclaimers")]
     public DisclaimerScreen DemoDisclaimerScreen;
     public DisclaimerScreen EADisclaimerScreen;
+    public DisclaimerScreen PrologueDisclaimerScreen;
 
     [Header("Error pop ups")]
     public GameObject saveFileCorruptedPopUp;
@@ -160,7 +164,7 @@ public class UIManager : MonoBehaviour
         UpdateDemoPanels();
         SetScreenInteractability(pausePanel, false);
 
-        string versionNumber = BuildManager.instance.demoBuild ? "Demo." : "Early Access.";
+        string versionNumber = BuildManager.instance.demoBuild ? "Demo." : "";
         versionNumberText.text = versionNumber + BuildManager.instance.versionNumber;
     }
 
@@ -193,6 +197,8 @@ public class UIManager : MonoBehaviour
         ClearSelectedButton();
         titleScreen.SetActive(false);
         characterSelectionScreen.SetActive(false);
+        modifierScreen.SetActive(false);
+        characterSelectionBookImage.SetActive(true);
         chapterSelectionScreen.SetActive(false);
         chapterStartScreen.SetActive(false);
         scoreScreen.SetActive(false);
@@ -296,11 +302,20 @@ public class UIManager : MonoBehaviour
         titleScreen.SetActive(true);
         SetScreenInteractability(menuButtonsGroup, !isThereCharacterSelection);
         characterSelectionScreen.SetActive(isThereCharacterSelection);
+        characterSelectionBookImage.SetActive(true);
 
         if (isThereCharacterSelection)
         {
-            // Pick the first character button.
-            SetSelectedButton(characterSelectionGridLayoutGroup.GetComponentInChildren<Transform>().GetComponentInChildren<Button>().gameObject);
+            if (CharacterManager.instance.currentSelectedCharacter.characterData != null)
+            {
+                CharacterManager.instance.SelectCharacter(CharacterManager.instance.currentSelectedCharacter);
+            }
+            else
+            {
+                // Pick the first character button.
+                SetSelectedButton(characterSelectionGridLayoutGroup.GetComponentInChildren<Transform>().GetComponentInChildren<Button>().gameObject);
+            }
+
         }
         else
         {
@@ -320,6 +335,22 @@ public class UIManager : MonoBehaviour
         {
             Debug.Log("UI - Display Character selection screen");
         }
+    }
+
+    public void SwitchToCharacterSelectionScreen()
+    {
+        modifierScreen.SetActive(false);
+        characterSelectionBookImage.SetActive(true);
+        CharacterManager.instance.SelectCharacter(CharacterManager.instance.currentSelectedCharacter);
+    }
+
+    public void SwitchToModifierScreen()
+    {
+        characterSelectionBookImage.SetActive(false);
+        modifierScreen.SetActive(true);
+        RunModifierManager.instance.UpdateModifierScreen();
+        backToSelectionButton.SetInfo();
+        SetSelectedButton(backToSelectionButton.gameObject);
     }
 
     public bool IsCharacterSelectionScreenVisible()
@@ -558,6 +589,7 @@ public class UIManager : MonoBehaviour
 
     public void HideShop()
     {
+        ShopManager.instance.ClosePermanentUpgradePopUp(false);
         shopScreen.SetActive(false);
         UpdateTitleScreenCurrencyText(GameManager.instance.gameData.availableCurrency);
         SetScreenInteractability(menuButtonsGroup, true);
@@ -738,6 +770,10 @@ public class UIManager : MonoBehaviour
             if (BuildManager.instance.demoBuild && BuildManager.instance.showDemoDisclaimer)
             {
                 result = DemoDisclaimerScreen;
+            }
+            else if (!BuildManager.instance.demoBuild && BuildManager.instance.showPrologue)
+            {
+                result = PrologueDisclaimerScreen;
             }
             else if (!BuildManager.instance.demoBuild && BuildManager.instance.showEADisclaimer)
             {

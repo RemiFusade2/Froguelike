@@ -29,9 +29,7 @@ public class RunItemSaveInfo
 }
 
 /// <summary>
-/// CharactersSaveData contains all information that must be saved about the characters.
-/// - shopItems is the list of items in their current state
-/// - currencySpentInShop is the amount of money that has been spent in the Shop (can be refunded when Shop is reset)
+/// RunItemsSaveData ...
 /// </summary>
 [System.Serializable]
 public class RunItemsSaveData : SaveData
@@ -62,6 +60,7 @@ public class RunItemManager : MonoBehaviour
     public List<RunWeaponItemData> allRunWeaponsItemsScriptableObjects;
     public List<RunStatItemData> allRunStatsItemsScriptableObjects;
     public List<RunConsumableItemData> allConsumableRunItemsScriptableObjects;
+    public List<RunPermanentUpgradeItemData> allPermanentUpgradeRunItemsScriptableObjects;
     public RunConsumableItemData nothingRunItemScriptableObject;
 
     [Header("Runtime")]
@@ -122,8 +121,14 @@ public class RunItemManager : MonoBehaviour
         // Get a reference to PlayerController
         FrogCharacterController player = GameManager.instance.player;
 
-        // For each item in saved data...
-        foreach (RunItemSaveInfo itemSaveInfo in runItemsData.runItemsList)
+        // Shuffle the list of run items
+        List<RunItemSaveInfo> runItemsListDeepCopy = new List<RunItemSaveInfo>(runItemsData.runItemsList);
+        List<RunItemSaveInfo> shuffledRunItemsList = runItemsListDeepCopy.OrderBy(x => Random.value).ToList();
+
+        int permanentUpgradeCount = 0;
+        int maxPermanentUpgradesInPool = 1;
+
+        foreach (RunItemSaveInfo itemSaveInfo in shuffledRunItemsList)
         {
             // Get the corresponding data
             RunItemData itemData = runItemDataDictionary[itemSaveInfo.itemName];
@@ -145,6 +150,55 @@ public class RunItemManager : MonoBehaviour
                 unlocked = false;
             }
 
+            // ONLY FOR FRUSIONS: check if requirements are met
+            bool frusionWouldClearStatItemSlot = false;
+            bool frusionWouldClearTongueSlot = false;
+
+            if (itemData.frusionRequirementList.Count > 0)
+            {
+                bool requirementsAreMet = true;
+                foreach (RunItemData requiredItemData in itemData.frusionRequirementList)
+                {
+                    int requiredItemCurrentLevel = 0;
+                    int requiredItemMaxLevel = 10;
+                    if (requiredItemData is RunStatItemData)
+                    {
+                        // The required item is a stat item
+                        RunStatItemData requiredStatItemData = (requiredItemData as RunStatItemData);
+                        requiredItemCurrentLevel = RunManager.instance.GetLevelForItem(requiredStatItemData);
+                        requiredItemMaxLevel = requiredStatItemData.GetMaxLevelCount();
+                        frusionWouldClearStatItemSlot = true;
+                    }
+                    else if (requiredItemData is RunWeaponItemData)
+                    {
+                        // The required item is a tongue item
+                        RunWeaponItemData requiredStatItemData = (requiredItemData as RunWeaponItemData);
+                        requiredItemCurrentLevel = RunManager.instance.GetLevelForItem(requiredStatItemData);
+                        requiredItemMaxLevel = requiredStatItemData.GetMaxLevelCount() + 1;
+                        frusionWouldClearTongueSlot = true;
+                    }
+
+                    // The required item has to at least be part of the currently owned items
+                    if (requiredItemCurrentLevel == 0)
+                    {
+                        requirementsAreMet = false;
+                        break;
+                    }
+
+                    // The required item has to be at max level
+                    if (itemData.frusionRequirementsRequireMaxLevel && requiredItemCurrentLevel < requiredItemMaxLevel)
+                    {
+                        requirementsAreMet = false;
+                        break;
+                    }
+                }
+
+                if (!requirementsAreMet)
+                {
+                    continue; // This frusion cannot be part of the pool because requirements are not met
+                }
+            }
+
             if (itemData is RunStatItemData)
             {
                 // stat item
@@ -153,7 +207,7 @@ public class RunItemManager : MonoBehaviour
                 int maxItemLevel = statItemData.GetMaxLevelCount();                
 
                 if ((itemLevel > 0 && itemLevel < maxItemLevel) // item is owned and not maxed out
-                   || (itemLevel == 0 && ownedStatItems.Count < player.statItemSlotsCount && unlocked) // item is not owned, item is unlocked and there's space for it
+                   || (itemLevel == 0 && (ownedStatItems.Count < player.statItemSlotsCount || frusionWouldClearStatItemSlot) && unlocked) // item is not owned, item is unlocked and there's space for it
                    )
                 {
                     runItemsPool.Add(statItemData);
@@ -167,10 +221,20 @@ public class RunItemManager : MonoBehaviour
                 int maxItemLevel = weaponItemData.GetMaxLevelCount() + 1;
 
                 if ( (itemLevel > 0 && itemLevel < maxItemLevel) // weapon is owned and not maxed out
-                   ||(itemLevel == 0 && ownedWeapons.Count < player.weaponSlotsCount && unlocked) // weapon is not owned, weapon is unlocked and there's space for it
+                   ||(itemLevel == 0 && (ownedWeapons.Count < player.weaponSlotsCount || frusionWouldClearTongueSlot) && unlocked) // weapon is not owned, weapon is unlocked and there's space for it
                    )
                 {
                     runItemsPool.Add(weaponItemData);
+                }
+            }
+            else if (itemData is RunPermanentUpgradeItemData)
+            {
+                // permanent upgrade
+                RunPermanentUpgradeItemData permanentUpgradeItemData = (itemData as RunPermanentUpgradeItemData);
+                if (permanentUpgradeCount < maxPermanentUpgradesInPool)
+                {
+                    runItemsPool.Add(permanentUpgradeItemData);
+                    permanentUpgradeCount++;
                 }
             }
         }
@@ -178,14 +242,24 @@ public class RunItemManager : MonoBehaviour
         // Fill the rest with consumable items
         foreach (RunConsumableItemData consumableItem in allConsumableRunItemsScriptableObjects)
         {
-            if (runItemsPool.Count >= minimumItemCount)
-            {
-                break; // Stop when the pool is big enough
-            }
-
             if (RunManager.instance.IsRunItemBanished(consumableItem))
             {
                 continue; // Ignore banished items
+            }
+
+            // Exception for healing item: if player health is low, it can be part of the pool
+            if (consumableItem.itemName.Equals("Medicine"))
+            {
+                if (player.healthBar.IsCritical())
+                {
+                    runItemsPool.Add(consumableItem); // Add consumable item to the pool
+                    continue; // Do not do anything else
+                }
+            }
+
+            if (runItemsPool.Count >= minimumItemCount)
+            {
+                continue; // Stop when the pool is big enough
             }
 
             if (!runItemsPool.Contains(consumableItem))
@@ -236,6 +310,7 @@ public class RunItemManager : MonoBehaviour
                 }
 
                 int randomIndex = Random.Range(0, possibleItems.Count);
+
                 runItemsList.Add(possibleItems[randomIndex]);
                 possibleItems.RemoveAt(randomIndex);
             }
@@ -262,6 +337,18 @@ public class RunItemManager : MonoBehaviour
 
         // Add all stat items
         foreach (RunStatItemData runItemData in allRunStatsItemsScriptableObjects)
+        {
+            RunItemSaveInfo newItemSaveInfo = new RunItemSaveInfo()
+            {
+                itemName = runItemData.itemName,
+                unlocked = runItemData.unlockedFromStart
+            };
+            runItemDataDictionary.Add(runItemData.itemName, runItemData);
+            runItemsData.runItemsList.Add(newItemSaveInfo);
+        }
+
+        // Add all permanent upgrade items
+        foreach (RunPermanentUpgradeItemData runItemData in allPermanentUpgradeRunItemsScriptableObjects)
         {
             RunItemSaveInfo newItemSaveInfo = new RunItemSaveInfo()
             {

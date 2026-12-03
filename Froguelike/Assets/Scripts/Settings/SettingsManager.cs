@@ -31,8 +31,11 @@ public class SettingsManager : MonoBehaviour
     public Toggle disclaimerToggle;
     public DisclaimerScreen eaDisclaimerScreen;
     public DisclaimerScreen demoDisclaimerScreen;
+    public DisclaimerScreen prologueScreen;
+
     private string savedShowDemoDisclaimerSettingKey = "Froguelike Demo Disclaimer on";
     private string savedShowEADisclaimerSettingKey = "Froguelike EA Disclaimer on";
+    private string savedShowPrologueSettingKey = "Froguelike Prologue on";
 
     #endregion Disclaimer screens
 
@@ -676,7 +679,7 @@ public class SettingsManager : MonoBehaviour
         }
         else
         {
-            disclaimerToggle.SetIsOnWithoutNotify(IsEADisclaimerOn());
+            disclaimerToggle.SetIsOnWithoutNotify(IsPrologueOn());
         }
     }
 
@@ -696,9 +699,20 @@ public class SettingsManager : MonoBehaviour
         return PlayerPrefs.GetInt(savedShowEADisclaimerSettingKey, 1) == 1;
     }
 
+    public bool IsPrologueOn()
+    {
+        return PlayerPrefs.GetInt(savedShowPrologueSettingKey, 1) == 1;
+    }
+
     public void SetEADisclaimerOn(bool on)
     {
         PlayerPrefs.SetInt(savedShowEADisclaimerSettingKey, on ? 1 : 0);
+        disclaimerToggle.SetIsOnWithoutNotify(on);
+    }
+
+    public void SetPrologueOn(bool on)
+    {
+        PlayerPrefs.SetInt(savedShowPrologueSettingKey, on ? 1 : 0);
         disclaimerToggle.SetIsOnWithoutNotify(on);
     }
 
@@ -710,7 +724,7 @@ public class SettingsManager : MonoBehaviour
         }
         else
         {
-            eaDisclaimerScreen.ToggleShowDisclaimerAgain();
+            prologueScreen.ToggleShowDisclaimerAgain();
         }
     }
 

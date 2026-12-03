@@ -29,6 +29,8 @@ public class FrogCharacterController : MonoBehaviour
 
     [Header("References")]
     public Transform weaponsParent;
+    public Transform edgeTongueParent;
+    public Transform tonguezillaParent;
     public Transform weaponStartPoint;
     public HealthBarBehaviour healthBar;
     [Space]
@@ -48,6 +50,7 @@ public class FrogCharacterController : MonoBehaviour
     public Transform hatsParent;
     public GameObject hatPrefab;
     public int hatSortingOrder = 10;
+    public Transform trash;
 
     [Header("Character data - Settings")]
     public Color characterBeingHitOverlayColor;
@@ -56,6 +59,7 @@ public class FrogCharacterController : MonoBehaviour
     public int godModeOutlineWidth = 1;
     public List<Color> godModeOutlineColors;
     public GameObject superFrogOverlay;
+    public GameObject superFrogMiniOverlay;
     [Space]
     public StatsWrapper godModeStatBonuses;
 
@@ -203,6 +207,16 @@ public class FrogCharacterController : MonoBehaviour
                 weaponTransform.GetComponent<WeaponBehaviour>().TryAttack();
             }
 
+            foreach (Transform weaponTransform in edgeTongueParent)
+            {
+                weaponTransform.GetComponent<WeaponBehaviour>().TryAttack();
+            }
+
+            foreach (Transform weaponTransform in tonguezillaParent)
+            {
+                weaponTransform.GetComponent<WeaponBehaviour>().TryAttack();
+            }
+
             // Set animator speed
             float speed = Mathf.Clamp(playerRigidbody.velocity.magnitude, 0, 10);
             animator.SetFloat("Speed", speed);
@@ -273,7 +287,10 @@ public class FrogCharacterController : MonoBehaviour
         // Make sure that every tongue follows the frog
         foreach (Transform weaponTransform in weaponsParent)
         {
-            weaponTransform.GetComponent<WeaponBehaviour>().SetTonguePosition(weaponStartPoint);
+            if (weaponTransform.gameObject.GetComponent<WeaponBehaviour>().tongueType != TongueType.EDGE && weaponTransform.gameObject.GetComponent<WeaponBehaviour>().tongueType != TongueType.TONGUEZILLA) // The edge tongue sets its own position every time it does an attack and it's parent moves with the frog on it's own.
+            {
+                weaponTransform.GetComponent<WeaponBehaviour>().SetTonguePosition(weaponStartPoint);
+            }
         }
     }
 
@@ -754,6 +771,100 @@ public class FrogCharacterController : MonoBehaviour
         Heal(consumableData.effect.healthBonus, cancelDamage: true);
     }
 
+    public void ResolvePickedPermanentUpgrade(PlayableCharacter currentPlayedCharacter, RunPermanentUpgradeItemData permanentUpgradeData)
+    {
+        CharacterManager.instance.IncrementCharacterStats(currentPlayedCharacter.characterID, permanentUpgradeData.effect.statUpgrades.statsList);
+
+    }
+
+    public void RemoveStatItem(RunStatItemInfo removeItemInfo)
+    {
+        // We'll have to remove each level effect one by one
+        while (removeItemInfo.level > 0)
+        {
+            RunStatItemLevel removeItemLevel = removeItemInfo.itemData.statBoostLevels[Mathf.Clamp(removeItemInfo.level-1, 0, removeItemInfo.itemData.GetMaxLevel()-1)];
+            RemoveStatItemLevel(removeItemLevel);
+            removeItemInfo.level--;
+        }
+    }
+
+    public void RemoveStatItemLevel(RunStatItemLevel itemLevelData)
+    {
+        if (itemLevelData.scaleWithScore)
+        {
+            // This upgrade added a bonus that scales with score
+            foreach (StatValue statValue in itemLevelData.statUpgrades.statsList)
+            {
+                bool statIncreaseNeedsToBeRemoved = false;
+                int statIncreaseToBeRemoved_Index = -1;
+
+                StatScoreScaling statScoreScalingToRemove = new StatScoreScaling(statValue, itemLevelData.scaleWithScoreValue);
+
+                int currentIndex = 0;
+                foreach (StatScoreScaling statScoreScaling in statScaleWithScoreList)
+                {
+                    if (statScoreScaling.valueIncrease.stat == statScoreScalingToRemove.valueIncrease.stat)
+                    {
+                        // We found the stat increase that we want to remove
+                        statScoreScaling.valueIncrease.value -= statScoreScalingToRemove.valueIncrease.value;
+
+                        if (statScoreScaling.valueIncrease.value <= 0)
+                        {
+                            statIncreaseNeedsToBeRemoved = true;
+                            statIncreaseToBeRemoved_Index = currentIndex;
+                        }
+                        break; // no need to check more stat score scallings
+                    }
+                    currentIndex++;
+                }
+                if (statIncreaseNeedsToBeRemoved)
+                {
+                    statScaleWithScoreList.RemoveAt(statIncreaseToBeRemoved_Index);
+                    continue;
+                }
+            }
+        }
+        else
+        {
+            // This is a regular level up, no scaling with score
+            curse -= (float)itemLevelData.statUpgrades.GetStatValue(CharacterStat.CURSE).value;
+
+            // character stats
+            armor -= (float)itemLevelData.statUpgrades.GetStatValue(CharacterStat.ARMOR).value;
+            experienceBoost -= (float)itemLevelData.statUpgrades.GetStatValue(CharacterStat.XP_BOOST).value;
+            currencyBoost -= (float)itemLevelData.statUpgrades.GetStatValue(CharacterStat.CURRENCY_BOOST).value;
+
+            maxHealth -= (float)itemLevelData.statUpgrades.GetStatValue(CharacterStat.MAX_HEALTH).value;
+            healthRecovery -= (float)itemLevelData.statUpgrades.GetStatValue(CharacterStat.HEALTH_RECOVERY).value;
+
+            revivals -= (int)itemLevelData.statUpgrades.GetStatValue(CharacterStat.REVIVAL).value;
+            if (revivals < 0)
+            {
+                revivals = 0;
+            }
+            RunManager.instance.SetExtraLives(revivals, true);
+
+            magnetRangeBoost -= (float)itemLevelData.statUpgrades.GetStatValue(CharacterStat.MAGNET_RANGE_BOOST).value;
+
+            walkSpeedBoost -= (float)itemLevelData.statUpgrades.GetStatValue(CharacterStat.WALK_SPEED_BOOST).value;
+            swimSpeedBoost -= (float)itemLevelData.statUpgrades.GetStatValue(CharacterStat.SWIM_SPEED_BOOST).value;
+
+            // attack stuff
+            attackCooldownBoost -= (float)itemLevelData.statUpgrades.GetStatValue(CharacterStat.ATK_COOLDOWN_BOOST).value;
+            attackDamageBoost -= (float)itemLevelData.statUpgrades.GetStatValue(CharacterStat.ATK_DAMAGE_BOOST).value;
+            attackRangeBoost -= (float)itemLevelData.statUpgrades.GetStatValue(CharacterStat.ATK_RANGE_BOOST).value;
+            attackSpeedBoost -= (float)itemLevelData.statUpgrades.GetStatValue(CharacterStat.ATK_SPEED_BOOST).value;
+            attackSizeBoost -= (float)itemLevelData.statUpgrades.GetStatValue(CharacterStat.ATK_SIZE_BOOST).value;
+            attackDurationBoost -= (float)itemLevelData.statUpgrades.GetStatValue(CharacterStat.ATK_DURATION_BOOST).value;
+
+            // item and weapon slots
+            statItemSlotsCount -= (int)itemLevelData.statUpgrades.GetStatValue(CharacterStat.ITEM_SLOT).value;
+            weaponSlotsCount -= (int)itemLevelData.statUpgrades.GetStatValue(CharacterStat.WEAPON_SLOT).value;
+        }
+
+        UpdateScalingWithScoreStats();
+    }
+
     public void ResolvePickedStatItemLevel(RunStatItemLevel itemLevelData)
     {
         if (itemLevelData.scaleWithScore)
@@ -851,31 +962,35 @@ public class FrogCharacterController : MonoBehaviour
 
     public void ClearHats()
     {
-        foreach (Transform child in hatsParent)
+        while (hatsParent.childCount > 0)
         {
-            Destroy(child.gameObject);
+            Destroy(hatsParent.GetChild(0).gameObject);
+            hatsParent.GetChild(0).SetParent(trash);
         }
     }
 
     public void AddHat(HatType hatType)
     {
-        int hatCount = hatsParent.childCount;
-        Transform previousHatTransform = (hatCount <= 0) ? null : hatsParent.GetChild(hatCount - 1);
-        GameObject newHatGo = Instantiate(hatPrefab, hatsParent);
-        HatInfo hatInfo = DataManager.instance.GetInfoForHat(hatType);
-        int sortingOrder = hatSortingOrder;
-        if (previousHatTransform != null)
+        if (hatType != HatType.NO_HAT)
         {
-            // hat is not the first, we move it
-            float previousHatHeight = previousHatTransform.GetComponent<HatBehaviour>().GetHatHeight();
-            newHatGo.transform.localPosition = previousHatTransform.localPosition - previousHatHeight * Vector3.up;
-        }
-        sortingOrder += hatCount;
-        newHatGo.GetComponent<HatBehaviour>().Initialize(hatInfo);
+            int hatCount = hatsParent.childCount;
+            Transform previousHatTransform = (hatCount <= 0) ? null : hatsParent.GetChild(hatCount - 1);
+            GameObject newHatGo = Instantiate(hatPrefab, hatsParent);
+            HatInfo hatInfo = DataManager.instance.GetInfoForHat(hatType);
+            int sortingOrder = hatSortingOrder;
+            if (previousHatTransform != null)
+            {
+                // hat is not the first, we move it
+                float previousHatHeight = previousHatTransform.GetComponent<HatBehaviour>().GetHatHeight();
+                newHatGo.transform.localPosition = previousHatTransform.localPosition - previousHatHeight * Vector3.up;
+            }
+            sortingOrder += hatCount;
+            newHatGo.GetComponent<HatBehaviour>().Initialize(hatInfo);
 
-        if (logsVerboseLevel == VerboseLevel.MAXIMAL)
-        {
-            Debug.Log($"Player - Add Hat:{hatType}");
+            if (logsVerboseLevel == VerboseLevel.MAXIMAL)
+            {
+                Debug.Log($"Player - Add Hat:{hatType}");
+            }
         }
     }
 
@@ -969,7 +1084,16 @@ public class FrogCharacterController : MonoBehaviour
                 damage = enemyData.damage * damageFactor;
 
                 // Game mode damage multiplier
-                damage *= RunManager.instance.gameModeBugDamageMultiplier;
+                if (enemy.bountyBug == null)
+                {
+                    damage *= RunManager.instance.gameModeBugDamageMultiplier;
+                }
+
+                if (RunManager.instance.IsCurrentRunEndless())
+                {
+                    float endlessDamagedMultiplier = (1 + (RunManager.instance.CurrentRunPlayTime() / 1200)); // +100% every 20mn
+                    damage *= endlessDamagedMultiplier;
+                }
 
                 damage = Mathf.Clamp(damage - GetArmor(), 0.1f, maxDamage);
 
@@ -1086,7 +1210,7 @@ public class FrogCharacterController : MonoBehaviour
         }
     }
 
-    public void ApplyGodMode(float totalDuration, float blinkDuration)
+    public void ApplyGodMode(float totalDuration, float blinkDuration, PlayableCharacter character)
     {
         superFrogMode = true;
         MusicManager.instance.PlaySuperFrogMusic(superFrogMode);
@@ -1094,7 +1218,16 @@ public class FrogCharacterController : MonoBehaviour
 
         // Outline
         SetCharacterOutline(godModeOutlineColors[0], godModeOutlineWidth);
-        superFrogOverlay.SetActive(true);
+        if (character.characterID == "MINIFROG")
+        {
+            superFrogMiniOverlay.SetActive(true);
+            superFrogOverlay.SetActive(false);
+        }
+        else
+        {
+            superFrogMiniOverlay.SetActive(false);
+            superFrogOverlay.SetActive(true);
+        }
 
         // Coroutine that will update god mode outline and eventually deactivate the god mode
         if (superFrogCoroutine != null)
@@ -1114,6 +1247,7 @@ public class FrogCharacterController : MonoBehaviour
         MusicManager.instance.PlaySuperFrogMusic(superFrogMode);
         SetCharacterOutline(godModeOutlineColors[0], 0);
         superFrogOverlay.SetActive(false);
+        superFrogMiniOverlay.SetActive(false);
         UpdateMagnetRange();
     }
 
@@ -1150,6 +1284,7 @@ public class FrogCharacterController : MonoBehaviour
         MusicManager.instance.PlaySuperFrogMusic(superFrogMode);
         SetCharacterOutline(godModeOutlineColors[0], 0);
         superFrogOverlay.SetActive(false);
+        superFrogMiniOverlay.SetActive(false);
         UpdateMagnetRange();
     }
 

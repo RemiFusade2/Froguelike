@@ -16,7 +16,8 @@ public enum AchievementConditionSpecialKey
     UNLOCK_5_CHAPTERS = 9,
     DIE_IN_TOADS_END_CHAPTER = 10,
     MOVE_FAR_ENOUGH_IN_KERMITS_END_CHAPTER = 11,
-    START_10_CHAPTERS = 12
+    START_10_CHAPTERS = 12,
+    GET_FIRST_ETERNAL = 13
 }
 
 /// <summary>
@@ -34,6 +35,7 @@ public enum AchievementConditionType
     RUNITEMLEVEL, // have a specific item (can be a weapon too) at a specific level
     CHAPTER, // complete a specific chapter
     GAME_MODE, // play a specific set of game modes
+    FIND_HAT, // find a specific hat
 
     /*
      * EVERYTHING UNDER HERE IS NOT IMPLEMENTED, AND MAYBE NOT NEEDED
@@ -48,7 +50,6 @@ public enum AchievementConditionType
     SHOPITEM, // buy a specific item from the Shop
     SHOPITEMLEVEL, // have a specific item at this level in the Shop
     SHOPSPENT, // spend that amount of froins in the shop
-    HAT, // find a specific hat
     HACOUNT, // find an amount of hats*/
 }
 
@@ -93,6 +94,9 @@ public class AchievementCondition
 
     [Tooltip("The game modes you have to play to unlock this achievement")]
     public GameMode gameModes;
+
+    [Tooltip("The hat you have to find")]
+    public HatType hatType;
 }
 
 /// <summary>
@@ -126,7 +130,8 @@ public enum RewardFeatureType
     TOAD_BUFF, // Upgrade Toad starting stats. Gives more armor
     KERMIT_BUFF, // Upgrade Kermit starting stats. Gives a XP buff
     FROG_BUFF, // Upgrade Frogs starting stats. Gives an extra tongue slot
-    CHAPTER_COLLECTION // Unlocks the chapter collection book
+    CHAPTER_COLLECTION, // Unlocks the chapter collection book
+    ETERNAL_SHOP_ITEM // Unlocks after finishing a run with Minifrog
 }
 
 /// <summary>

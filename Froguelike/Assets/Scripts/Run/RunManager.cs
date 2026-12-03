@@ -15,8 +15,26 @@ using UnityEngine.XR;
 public enum GameMode
 {
     NONE = 0,
-    HARD = 1,
-    HARDER = 2
+    HARD = 1, // +50%
+    HARDER = 1 << 1, // +100%
+    HARDEST = 1 << 2, // +200%
+    HARDESTER = 1 << 3, // +400%
+    TIME_HALF = 1 << 4,
+    TIME_DOUBLE = 1 << 5,
+    BUGS_UP = 1 << 6, // All bugs one tier up (if possible)
+    BUGS_DOWN = 1 << 7, // All bugs one tier down (if possible)
+    BUGS_MAX = 1 << 8, // All bugs tier 5
+    BUGS_MIN = 1 << 9, // All bugs tier 1
+    POWER_UP_FREEZE = 1 << 10,
+    POWER_UP_POISON = 1 << 11,
+    POWER_UP_CURSE = 1 << 12,
+    POWER_UP_SUPERFROG = 1 << 13,
+    POWER_UP_PARTY = 1 << 14,
+    POWER_UP_GOOP = 1 << 15,
+    POWER_UP_UP = 1 << 16,
+    POWER_UP_DOWN = 1 << 17,
+    IGNORE_ETERNALS = 1 << 18,
+    TIME_ENDLESS = 1 << 19
 }
 
 [System.Serializable]
@@ -78,6 +96,115 @@ public class RunWeaponInfo : RunItemInfo
     }
 }
 
+
+[System.Serializable]
+public class UILevelUpChoicePanel
+{
+    public GameObject parentPanel;
+
+    public CLevelUpChoiceButtonBehaviour choiceButtonBehaviourComponent;
+
+    public Image frame;
+    public Image animation;
+
+    public Image background;
+    public Image animatedBackground;
+
+    public Animator animator;
+
+    public TextMeshProUGUI title;
+    public TextMeshProUGUI level;
+    public TextMeshProUGUI description;
+    public Image itemIcon;
+
+    public GameObject frusionParentPanel;
+    public Image frusionItemIcon1;
+    public Image frusionItemIcon2;
+    public Image frusionItemIcon3;
+    public GameObject frusionAndNewItemParentPanel;
+    public GameObject frusionAndNewTongueParentPanel;
+    public GameObject frusionAndPermanentParentPanel;
+
+    public GameObject newItemParentPanel;
+    public GameObject newTongueParentPanel;
+    public GameObject maxLevelParentPanel;
+    public GameObject permanentParentPanel;
+
+    private UILevelUpChoicePanelStyle currentStyle;
+
+    /// <summary>
+    /// When Choice Panel is initialized, save its style (depends on the type of item it shows)
+    /// </summary>
+    /// <param name="style"></param>
+    public void SetPanelStyle(UILevelUpChoicePanelStyle style)
+    {
+        currentStyle = style;
+        parentPanel.GetComponent<RectTransform>().SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, currentStyle.buttonHeight);
+        choiceButtonBehaviourComponent.SetUILevelUpChoicePanel(this);
+    }
+
+    /// <summary>
+    /// When Choice Panel changes animation state, set its sub style (colors) (depends on its enabled/selected/pressed status)
+    /// </summary>
+    /// <param name="substyleName"></param>
+    public void SetSubStyle(string substyleName)
+    {
+        UILevelUpChoicePanelColors panelColors = currentStyle.normal;
+        switch (substyleName)
+        {
+            case "Normal":
+                panelColors = currentStyle.normal;
+                break;
+            case "Pressed":
+                panelColors = currentStyle.pressed;
+                break;
+            case "Highlighted":
+                panelColors = currentStyle.highlighted;
+                break;
+            case "Disabled":
+                panelColors = currentStyle.disabled;
+                break;
+            case "Selected":
+                panelColors = currentStyle.selected;
+                break;
+            case "Banish":
+                panelColors = currentStyle.banish;
+                break;
+        }
+
+        frame.color = panelColors.frameColor;
+        background.color = panelColors.backgroundColor;
+        animation.color = panelColors.animationColor;
+        animatedBackground.gameObject.SetActive(panelColors.useAnimatedBackground);
+        if (panelColors.useAnimatedBackground)
+            animatedBackground.color = panelColors.animatedBackgroundColor;
+    }
+}
+
+[System.Serializable]
+public class UILevelUpChoicePanelColors
+{
+    public Color frameColor;
+    public Color backgroundColor;
+    public Color animationColor;
+
+    public bool useAnimatedBackground;
+    public Color animatedBackgroundColor;
+}
+
+[System.Serializable]
+public class UILevelUpChoicePanelStyle
+{
+    public int buttonHeight;
+    public UILevelUpChoicePanelColors normal;
+    public UILevelUpChoicePanelColors highlighted;
+    public UILevelUpChoicePanelColors pressed;
+    public UILevelUpChoicePanelColors selected;
+    public UILevelUpChoicePanelColors banish;
+    public UILevelUpChoicePanelColors disabled;
+}
+
+
 public class RunManager : MonoBehaviour
 {
     // Singleton
@@ -122,16 +249,13 @@ public class RunManager : MonoBehaviour
 
     [Header("References - UI Level Up")]
     public GameObject levelUpPanel;
-    public List<GameObject> levelUpChoicesPanels;
-    public List<TextMeshProUGUI> levelUpChoicesTitles;
-    public List<TextMeshProUGUI> levelUpChoicesLevels;
-    public List<TextMeshProUGUI> levelUpChoicesDescriptions;
-    public List<Image> levelUpChoicesIcons;
-    public List<Animator> levelUpChoicesButtonAnimators;
-    [Space]
-    public Color defaultUIColor;
-    public Color newItemColor;
-    public Color maxLevelColor;
+    public List<UILevelUpChoicePanel> levelUpChoicesPanels;
+    public UILevelUpChoicePanelStyle levelUpChoicesPanelStyle_newItem;
+    public UILevelUpChoicePanelStyle levelUpChoicesPanelStyle_levelUpItem;
+    public UILevelUpChoicePanelStyle levelUpChoicesPanelStyle_maxLevelItem;
+    public UILevelUpChoicePanelStyle levelUpChoicesPanelStyle_frusion;
+    public UILevelUpChoicePanelStyle levelUpChoicesPanelStyle_permanent;
+    public UILevelUpChoicePanelStyle levelUpChoicesPanelStyle_consumable;
     [Space]
     public GameObject rerollPostit;
     public Button rerollButton;
@@ -175,12 +299,10 @@ public class RunManager : MonoBehaviour
     public int maxChaptersInARun = 5;
 
     [Header("Settings - XP")]
-    public float startLevelXp = 5; // XP needed to go from level 1 to level 2
-    public float xpNeededForNextLevelMinFactor = 1.1f; // min factor applied on XP needed after each level
-    public float xpNeededForNextLevelMaxFactor = 1.5f; // max factor applied on XP needed after each level
-    [Space]
-    [Tooltip("This curve will be applied on the xp needed factor. 1 means multiply by the max factor. 0 means multiply by the min factor")]
+    [Tooltip("This curve is the xp needed per level")]
     public AnimationCurve xpNeededForEachLevelCurve; // curve applied on the xp needed factor
+    [Tooltip("This curve will be applied on the earned. Time is the time since last level up.")]
+    public AnimationCurve xpFactorRelativeToTimeSinceLastLevelup; // curve applied on the xp needed factor
 
     [Header("Settings - End of chapter")]
     public float delayAfterEndOfChapter = 5;
@@ -191,6 +313,7 @@ public class RunManager : MonoBehaviour
     [Header("Runtime - XP")]
     public float xp;
     public int level;
+    public float lastLevelUpTime;
 
     [Header("Runtime - Current played game mode")]
     public GameMode playedGameModes;
@@ -241,9 +364,14 @@ public class RunManager : MonoBehaviour
 
     private float runPlayTime;
     private float runTotalTime; // pause time included
+    private float runTimeModifer; // Used to modify a chapters time.
+    private bool runIsEndless; // ENDLESS MODE!
+    private int endlessModeBountyCount;
 
     private Coroutine setCurrencyTextMeshColorCoroutine;
     private Coroutine setExtraLivesTextMeshColorCoroutine;
+
+    private WaveData currentWaveEndlessMode;
 
     #region Unity Callback Methods
 
@@ -271,20 +399,54 @@ public class RunManager : MonoBehaviour
         runPlayTime += Time.deltaTime;
         runTotalTime += Time.unscaledDeltaTime;
 
-        if (GameManager.instance.isGameRunning && currentChapter != null && Time.timeScale > 0)
+        if (GameManager.instance.isGameRunning && (currentChapter != null || IsCurrentRunEndless()) && Time.timeScale > 0)
         {
             // Spawn current wave
             EnemiesManager.instance.TrySpawnWave(GetCurrentWave());
 
             // Spawn bounties
-            int playedTimeThisChapter = Mathf.RoundToInt(currentChapter.chapterData.chapterLengthInSeconds - chapterRemainingTime);
-            float delayDuringWhichWeTryToSpawnBounties = 5; // For 5 seconds after bounty spawn time, we try to spawn bounty
-            for (int i = 0; i < currentChapter.chapterData.bountyBugs.Count; i++)
+            if (currentChapter != null)
             {
-                BountyBug bounty = currentChapter.chapterData.bountyBugs[i];
-                if (playedTimeThisChapter >= bounty.spawnTime && playedTimeThisChapter <= bounty.spawnTime + delayDuringWhichWeTryToSpawnBounties)
+                int playedTimeThisChapter = Mathf.RoundToInt(currentChapter.chapterData.chapterLengthInSeconds - chapterRemainingTime);
+                float delayDuringWhichWeTryToSpawnBounties = 5; // For 5 seconds after bounty spawn time, we try to spawn bounty
+                for (int i = 0; i < currentChapter.chapterData.bountyBugs.Count; i++)
                 {
-                    EnemiesManager.instance.TrySpawnBounty(i, bounty);
+                    BountyBug bounty = currentChapter.chapterData.bountyBugs[i];
+                    if (playedTimeThisChapter >= bounty.spawnTime && playedTimeThisChapter <= bounty.spawnTime + delayDuringWhichWeTryToSpawnBounties)
+                    {
+                        EnemiesManager.instance.TrySpawnBounty(i, bounty);
+                    }
+                }
+            }
+            else if (IsCurrentRunEndless())
+            {
+                // In endless mode, we spawn random bounties sometimes. One every 2 minutes
+                int playedTime = Mathf.RoundToInt(runPlayTime);
+                int equivalentChapterCount = (playedTime / 300) + 1;
+                if (playedTime / 120 > endlessModeBountyCount)
+                {
+                    EnemyType bountyType = EnemyType.PLANT;
+                    while (bountyType == EnemyType.PLANT)
+                    {
+                        bountyType = (EnemyType)Random.Range(0, 6);
+                    }
+
+                    EnemyMovePattern bountyMovePattern = new EnemyMovePattern(EnemyMovePatternType.FOLLOW_PLAYER, Random.Range(1.2f, 1.8f));
+                    BountyBug randomBounty = new BountyBug(bountyType,
+                        overrideHealthMultiplier: false, healthMultiplier: 10,
+                        overrideDamageMultiplier: false, damageMultiplier: 5,
+                        overrideXpMultiplier: false, xpMultiplier: 10,
+                        overrideKnockbackResistance: false, knockbackResistance: 5,
+                        movePattern: bountyMovePattern, overrideRewards: false);
+
+                    int bountyTier;
+                    bountyTier = Random.Range(1 + (equivalentChapterCount / 2), 1 + (equivalentChapterCount));
+                    bountyTier += Random.Range(-1, 2);
+                    bountyTier = Mathf.Clamp(bountyTier, 1, 5);
+                    randomBounty.tierFormula = bountyTier.ToString();
+
+                    endlessModeBountyCount++;
+                    EnemiesManager.instance.TrySpawnBounty(endlessModeBountyCount, randomBounty);
                 }
             }
 
@@ -294,13 +456,27 @@ public class RunManager : MonoBehaviour
             if (waveRemainingTime < 0)
             {
                 // When wave is finished, move on to the next one
-                currentWaveIndex = (currentWaveIndex + 1) % currentChapter.chapterData.wavesList.Count;
-                EnemiesManager.instance.InitializeWave(GetCurrentWave());
-                waveRemainingTime = GetCurrentWave().duration;
+                if (currentChapter != null)
+                {
+                    currentWaveIndex = (currentWaveIndex + 1) % currentChapter.chapterData.wavesList.Count;
+                    EnemiesManager.instance.InitializeWave(GetCurrentWave());
+                    waveRemainingTime = GetCurrentWave().duration * runTimeModifer;
+                }
+                else if (IsCurrentRunEndless())
+                {
+                    currentWaveIndex++;
+                    currentWaveEndlessMode = null;
+                    WaveData randomWaveData = GetCurrentWave();
+                    EnemiesManager.instance.InitializeWave(randomWaveData);
+                    waveRemainingTime = randomWaveData.duration;
+                }
             }
 
-            // Update condition counter
-            UpdateNextChapterConditionCount();
+            if (currentChapter != null)
+            {
+                // Update condition counter
+                UpdateNextChapterConditionCount();
+            }
         }
     }
 
@@ -308,14 +484,198 @@ public class RunManager : MonoBehaviour
 
     #region Accessors
 
+    public bool IsCurrentRunEndless()
+    {
+        return runIsEndless;
+    }
+
+    public float CurrentRunPlayTime()
+    {
+        return runPlayTime;
+    }
+
     public bool IsCurrentRunWon()
     {
         return completedChaptersList.Count >= maxChaptersInARun;
     }
 
+    private WaveData GetRandomWave()
+    {
+        WaveData result = new WaveData();
+        result.duration = 60;
+        result.enemies = new List<EnemySpawn>();
+        int playedTime = Mathf.RoundToInt(runPlayTime);
+        int equivalentChapterCount = (playedTime / 300) + 1;
+
+        int enemyCount = Random.Range(2 + (equivalentChapterCount / 2), 3 + equivalentChapterCount);
+        enemyCount = Mathf.Clamp(enemyCount, 1, 10);
+        bool atLeastOneMovingEnemy = false;
+        float enemiesPerSecond = 0;
+        float minimumEnemiesPerSecond = 7 + (playedTime / 120);
+        for (int i = 0; i < enemyCount; i++)
+        {
+            EnemySpawn enemySpawn = new EnemySpawn();
+
+            EnemyType enemyType = (EnemyType)Random.Range(0, 6);
+            if (i == enemyCount-1 && !atLeastOneMovingEnemy && enemyType == EnemyType.PLANT)
+            {
+                enemyType = EnemyType.FLY;
+            }
+            enemySpawn.enemyType = enemyType;
+
+            EnemyMovePatternType movePatternType = EnemyMovePatternType.FOLLOW_PLAYER;
+            float speedFactor = Random.Range(0.5f, 1.5f);
+            float cooldown = Random.Range(0.1f, 1.0f);
+            switch (enemyType)
+            {
+                case EnemyType.BUTTERFLY:
+                    movePatternType = (Random.Range(0, 5) == 0) ? EnemyMovePatternType.FOLLOW_PLAYER : EnemyMovePatternType.STRAIGHT_LINE;
+                    if (movePatternType == EnemyMovePatternType.STRAIGHT_LINE)
+                        speedFactor += 0.5f;
+                    atLeastOneMovingEnemy = true;
+                    break;
+                case EnemyType.MOSQUITO:
+                    movePatternType = (Random.Range(0, 5) == 0) ? EnemyMovePatternType.FOLLOW_PLAYER : EnemyMovePatternType.DIRECTIONLESS;
+                    if (movePatternType == EnemyMovePatternType.DIRECTIONLESS)
+                        speedFactor -= 0.2f;
+                    atLeastOneMovingEnemy = true;
+                    break;
+                case EnemyType.WASP:
+                    movePatternType = (Random.Range(0, 5) == 0) ? EnemyMovePatternType.FOLLOW_PLAYER : EnemyMovePatternType.BOUNCE_ON_EDGES;
+                    if (movePatternType == EnemyMovePatternType.BOUNCE_ON_EDGES)
+                    {
+                        speedFactor += 0.2f;
+                        cooldown *= 4;
+                    }
+                    atLeastOneMovingEnemy = true;
+                    break;
+                case EnemyType.PLANT:
+                    movePatternType = EnemyMovePatternType.NO_MOVEMENT;
+                    break;
+                default:
+                    atLeastOneMovingEnemy = true;
+                    break;
+            }
+
+            enemySpawn.movePattern = new EnemyMovePattern(movePatternType, speedFactor, bouncecount: Random.Range(1,5));
+
+            int tier = 1;
+            if (i > 0)
+            {
+                tier = Random.Range(1 + (playedTime / 300), 2 + (playedTime / 200));
+                tier += Random.Range(-1, 2);
+                tier = Mathf.Clamp(tier, 1, 5);
+            }
+            string tierFormula = tier.ToString();
+            enemySpawn.tierFormula = tierFormula;
+
+            int patternTypeRandomValue = Random.Range(0, 4);
+            int amount = 1;
+            SpawnPatternType patternType = SpawnPatternType.RANDOM;
+            enemySpawn.spawnPattern = new SpawnPattern();
+            if (patternTypeRandomValue <= 1)
+            {
+                patternType = SpawnPatternType.RANDOM;
+                amount = Random.Range(1, 10);
+                cooldown *= amount;
+            }
+            else if (patternTypeRandomValue == 2)
+            {
+                patternType = SpawnPatternType.CHUNK;
+                amount = Random.Range(1, 10);
+                cooldown *= amount;
+            }
+            else if (patternTypeRandomValue == 3)
+            {
+                patternType = SpawnPatternType.SHAPE;
+                SetRandomShape(enemySpawn.spawnPattern);
+                amount = enemySpawn.spawnPattern.shapeCenteredOnFrog ? Random.Range(15,50) : Random.Range(5, 10);
+                cooldown *= amount;
+            }
+
+            cooldown = Mathf.Clamp(cooldown, 0.05f, 30);
+
+            enemiesPerSecond += (amount / cooldown);
+            if (i == enemyCount - 1 && enemiesPerSecond < minimumEnemiesPerSecond)
+            {
+                amount += Mathf.FloorToInt((minimumEnemiesPerSecond - enemiesPerSecond) * cooldown);
+            }
+
+            enemySpawn.spawnCooldown = cooldown;
+            enemySpawn.spawnPattern.spawnPatternType = patternType;
+            enemySpawn.spawnPattern.spawnAmount = amount;
+
+            result.enemies.Add(enemySpawn);
+        }
+
+        return result;
+    }
+
+    private void SetRandomShape(SpawnPattern pattern)
+    {
+        pattern.shapeCenteredOnFrog = false;
+        pattern.shapeOrientationIsRandomized = true;
+        pattern.shapeOrientationMinAngle = Random.Range(0, 90.0f);
+        pattern.shapeOrientationMaxAngle = Random.Range(90, 270.0f);
+        int shapeRandomValue = Random.Range(0, 4);
+        switch(shapeRandomValue)
+        {
+            case 0:
+                pattern.spawnPatternShape = SpawnShape.CIRCLE_ARC;
+                pattern.shapeCenteredOnFrog = Random.Range(0,3) == 0;
+                pattern.circleArcRadius = pattern.shapeCenteredOnFrog ? Random.Range(20,30) : Random.Range(2, 5);
+                pattern.circleArcStartAngle = Random.Range(0, 90);
+                pattern.circleArcEndAngle = pattern.circleArcStartAngle + Random.Range(90, 270);
+                break;
+            case 1:
+                pattern.spawnPatternShape = SpawnShape.SPIRAL;
+                pattern.shapeCenteredOnFrog = Random.Range(0, 3) != 0;
+                pattern.spiralStartRadius = pattern.shapeCenteredOnFrog ? Random.Range(20, 30.0f) : Random.Range(2, 4.0f);
+                pattern.spiralRadiusIncreasePerFullRotation = pattern.shapeCenteredOnFrog ? Random.Range(5, 15.0f) : Random.Range(1, 3.0f);
+                pattern.spiralStartAngle = Random.Range(0, 360);
+                pattern.spiralEndAngle = Random.Range(720, 2000);
+                pattern.spiralIsClockwise = Random.Range(0, 2) != 0;
+                break;
+            case 2:
+                pattern.spawnPatternShape = SpawnShape.STRAIGHT_LINE;
+                pattern.lineAngle = Random.Range(0, 90.0f);
+                pattern.lineLength = Random.Range(2, 8.0f);
+                break;
+            case 3:
+                pattern.spawnPatternShape = SpawnShape.WAVE_LINE;
+                pattern.lineAngle = Random.Range(0, 90.0f);
+                pattern.lineLength = Random.Range(2, 8.0f);
+                pattern.waveLineAmplitude = Random.Range(1, 3.0f);
+                pattern.waveLineFrequency = Random.Range(0.5f, 3.0f);
+                pattern.waveLineOffset = Random.Range(0, 90);
+                break;
+            default:
+                pattern.spawnPatternShape = SpawnShape.POLYGON;
+                pattern.shapeRadius = Random.Range(3, 10.0f);
+                pattern.shapeAngle = Random.Range(0, 180.0f);
+                pattern.shapePolygonNumberOfSides = Random.Range(3, 8);
+                break;
+        }
+    }
+
     public WaveData GetCurrentWave()
     {
-        return currentChapter.chapterData.wavesList[currentWaveIndex];
+        WaveData result;
+        if (IsCurrentRunEndless() || currentChapter == null)
+        {
+            if (currentWaveEndlessMode == null)
+            {
+                // Create random wave data
+                currentWaveEndlessMode = GetRandomWave();
+            }
+
+            result = currentWaveEndlessMode;
+        }
+        else
+        {
+            result = currentChapter.chapterData.wavesList[currentWaveIndex];
+        }
+        return result;
     }
 
     public List<RunWeaponInfo> GetOwnedWeapons()
@@ -383,28 +743,157 @@ public class RunManager : MonoBehaviour
 
     #endregion
 
-    private void SetupGameModesMultipliers(GameMode gameModes)
+    private void SetupModifiers(GameMode gameModes)
     {
+        // Difficulty.
+        #region
+        float hardModifier = RunModifierManager.instance.hardModifier;
+        float harderModifier = RunModifierManager.instance.harderModifier;
+        float hardestModifier = RunModifierManager.instance.hardestModifier;
+        float hardesterModifier = RunModifierManager.instance.hardesterModifier;
+
         gameModeBugHPMultiplier = 1;
         gameModeBugSpeedMultiplier = 1;
         gameModeBugDamageMultiplier = 1;
         gameModeFroinsMultiplier = 1;
+
         if ((gameModes & GameMode.HARD) == GameMode.HARD)
         {
             // Hard mode activated
-            gameModeBugHPMultiplier += 0.5f;
-            gameModeBugSpeedMultiplier += 0.5f;
-            gameModeBugDamageMultiplier += 0.5f;
-            gameModeFroinsMultiplier += 0.5f;
+            gameModeBugHPMultiplier += hardModifier;
+            gameModeBugSpeedMultiplier += hardModifier;
+            gameModeBugDamageMultiplier += hardModifier;
+            gameModeFroinsMultiplier += hardModifier;
         }
         if ((gameModes & GameMode.HARDER) == GameMode.HARDER)
         {
             // Harder mode activated
-            gameModeBugHPMultiplier += 1;
-            gameModeBugSpeedMultiplier += 1;
-            gameModeBugDamageMultiplier += 1;
-            gameModeFroinsMultiplier += 1;
+            gameModeBugHPMultiplier += harderModifier;
+            gameModeBugSpeedMultiplier += harderModifier;
+            gameModeBugDamageMultiplier += harderModifier;
+            gameModeFroinsMultiplier += harderModifier;
         }
+        if ((gameModes & GameMode.HARDEST) == GameMode.HARDEST)
+        {
+            // Hardest mode activated
+            gameModeBugHPMultiplier += hardestModifier;
+            gameModeBugSpeedMultiplier += hardestModifier;
+            gameModeBugDamageMultiplier += hardestModifier;
+            gameModeFroinsMultiplier += hardestModifier;
+        }
+        if ((gameModes & GameMode.HARDESTER) == GameMode.HARDESTER)
+        {
+            // Hardesest mode activated
+            gameModeBugHPMultiplier += hardesterModifier;
+            gameModeBugSpeedMultiplier += hardesterModifier;
+            gameModeBugDamageMultiplier += hardesterModifier;
+            gameModeFroinsMultiplier += hardesterModifier;
+        }
+        #endregion
+
+        // Power-ups.
+        #region
+        RunModifierManager.instance.powerUpsModiferSpawnFrequencies.Clear();
+
+        if ((gameModes & GameMode.POWER_UP_FREEZE) == GameMode.POWER_UP_FREEZE)
+        {
+            RunModifierManager.instance.powerUpsModiferSpawnFrequencies.Add(RunModifierManager.instance.powerupFreeze);
+        }
+
+        if ((gameModes & GameMode.POWER_UP_POISON) == GameMode.POWER_UP_POISON)
+        {
+            RunModifierManager.instance.powerUpsModiferSpawnFrequencies.Add(RunModifierManager.instance.powerupPoison);
+        }
+
+        if ((gameModes & GameMode.POWER_UP_CURSE) == GameMode.POWER_UP_CURSE)
+        {
+            RunModifierManager.instance.powerUpsModiferSpawnFrequencies.Add(RunModifierManager.instance.powerupCurse);
+        }
+
+        if ((gameModes & GameMode.POWER_UP_SUPERFROG) == GameMode.POWER_UP_SUPERFROG)
+        {
+            RunModifierManager.instance.powerUpsModiferSpawnFrequencies.Add(RunModifierManager.instance.powerupSuperfrog);
+        }
+
+        if ((gameModes & GameMode.POWER_UP_PARTY) == GameMode.POWER_UP_PARTY)
+        {
+            RunModifierManager.instance.powerUpsModiferSpawnFrequencies.Add(RunModifierManager.instance.powerupParty);
+        }
+
+        if ((gameModes & GameMode.POWER_UP_GOOP) == GameMode.POWER_UP_GOOP)
+        {
+            RunModifierManager.instance.powerUpsModiferSpawnFrequencies.Add(RunModifierManager.instance.powerupGoop);
+        }
+
+        if ((gameModes & GameMode.POWER_UP_UP) == GameMode.POWER_UP_UP)
+        {
+            RunModifierManager.instance.powerUpsModiferSpawnFrequencies.Add(RunModifierManager.instance.powerupUp);
+        }
+
+        if ((gameModes & GameMode.POWER_UP_DOWN) == GameMode.POWER_UP_DOWN)
+        {
+            RunModifierManager.instance.powerUpsModiferSpawnFrequencies.Add(RunModifierManager.instance.powerupDown);
+        }
+        #endregion
+
+        // Time.
+        #region
+
+        runIsEndless = false;
+
+        if ((gameModes & GameMode.TIME_HALF) == GameMode.TIME_HALF)
+        {
+            runTimeModifer = 0.5f;
+        }
+
+        if ((gameModes & GameMode.TIME_DOUBLE) == GameMode.TIME_DOUBLE)
+        {
+            runTimeModifer = 2;
+        }
+
+        if ((gameModes & GameMode.TIME_ENDLESS) == GameMode.TIME_ENDLESS)
+        {
+            runIsEndless = true;
+        }
+        #endregion
+
+        // Bug tier.
+        #region
+        RunModifierManager.instance.bugTierModifier = 0;
+
+        if ((gameModes & GameMode.BUGS_UP) == GameMode.BUGS_UP)
+        {
+            RunModifierManager.instance.bugTierModifier = 1;
+        }
+
+        if ((gameModes & GameMode.BUGS_DOWN) == GameMode.BUGS_DOWN)
+        {
+            RunModifierManager.instance.bugTierModifier = -1;
+        }
+
+        if ((gameModes & GameMode.BUGS_MAX) == GameMode.BUGS_MAX)
+        {
+            RunModifierManager.instance.bugTierModifier = 5;
+        }
+
+        if ((gameModes & GameMode.BUGS_MIN) == GameMode.BUGS_MIN)
+        {
+            RunModifierManager.instance.bugTierModifier = -5;
+        }
+
+        #endregion
+
+        // Ignore eternals.
+        #region
+
+        RunModifierManager.instance.ignoreEternals = false;
+
+        if ((gameModes & GameMode.IGNORE_ETERNALS) == GameMode.IGNORE_ETERNALS)
+        {
+            RunModifierManager.instance.ignoreEternals = true;
+        }
+
+        #endregion
     }
 
     public void StartNewRun(PlayableCharacter character, GameMode gameModes, Chapter startingChapter = null)
@@ -413,6 +902,8 @@ public class RunManager : MonoBehaviour
         {
             Debug.Log("Run Manager - Start a new Run with character: " + character.characterID);
         }
+
+        endlessModeBountyCount = 0;
 
         // Remove banished items
         banishedItemsList.Clear();
@@ -426,7 +917,12 @@ public class RunManager : MonoBehaviour
 
         // Setup game mode multipliers
         this.playedGameModes = gameModes;
-        SetupGameModesMultipliers(gameModes);
+        runTimeModifer = 1;
+        RunModifierManager.instance.ResetModifierValues();
+        SetupModifiers(gameModes);
+
+        // Add hat.
+        RunModifierManager.instance.AddCurrentlySelectedHat();
 
         InitializeNewRun();
 
@@ -440,7 +936,12 @@ public class RunManager : MonoBehaviour
         ChapterManager.instance.ResetChaptersWeights();
         ChapterManager.instance.isFirstChapter = true;
 
-        if (startingChapter == null)
+        if (runIsEndless)
+        {
+            // Immediately start the run without a chapter
+            ChapterManager.instance.StartEndless();
+        }
+        else if (startingChapter == null)
         {
             // Show a selection of Chapters to pick from for the first chapter of the Run
             ChapterManager.instance.ShowChapterSelection(0);
@@ -487,12 +988,12 @@ public class RunManager : MonoBehaviour
 
         // Remove all friends and hats
         FriendsManager.instance.ClearAllFriends();
-        player.ClearHats();
+        // player.ClearHats(); moved to after the score is displayed. Because of the option to choose a hat in the modifiers.
 
         // Level and XP
         level = 1;
         xp = 0;
-        nextLevelXp = startLevelXp;
+        nextLevelXp = xpNeededForEachLevelCurve.Evaluate(level);
 
         // In-game UI
         UpdateLevelText(level);
@@ -564,6 +1065,11 @@ public class RunManager : MonoBehaviour
     public void UpdateMap()
     {
         MapBehaviour.instance.GenerateNewTilesAroundPosition(player.transform.position);
+        if (IsCurrentRunEndless())
+        {
+            float distanceFromPlayerToStartDeletingTiles = 100;
+            MapBehaviour.instance.RemoveTilesAroundPosition(player.transform.position, distanceFromPlayerToStartDeletingTiles);
+        }
     }
 
     public void IncreaseXP(float moreXP, bool preventXPIncrease = false)
@@ -583,9 +1089,11 @@ public class RunManager : MonoBehaviour
 
             if (!preventXPIncrease)
             {
-                float levelOn100Ratio = Mathf.Clamp(level / 100.0f, 0, 1);
+                /*float levelOn100Ratio = Mathf.Clamp(level / 100.0f, 0, 1);
                 float nextLevelFactor = xpNeededForNextLevelMinFactor + (xpNeededForNextLevelMaxFactor - xpNeededForNextLevelMinFactor) * xpNeededForEachLevelCurve.Evaluate(levelOn100Ratio);
-                nextLevelXp *= nextLevelFactor;
+                nextLevelXp *= nextLevelFactor;*/
+
+                nextLevelXp = xpNeededForEachLevelCurve.Evaluate(level);
             }
         }
     }
@@ -791,7 +1299,12 @@ public class RunManager : MonoBehaviour
         // Increase kill count by 1 and display it
         IncreaseKillCount(1);
 
-        IncreaseXP(experiencePoints * (1 + player.GetExperienceBoost()));
+        float actualExperiencePoints = experiencePoints * (1 + player.GetExperienceBoost());
+
+        // Increase experience depending on which chapter is played
+        actualExperiencePoints *= GetChapterCount();
+
+        IncreaseXP(actualExperiencePoints);
 
         // Also collect some currency when eating a bug
         float currencyBoost = player.GetCurrencyBoost();
@@ -840,9 +1353,12 @@ public class RunManager : MonoBehaviour
 
         // Add the current chapter to the list (even if current chapter was not completed)
         List<Chapter> chaptersPlayed = new List<Chapter>(completedChaptersList);
-        if (currentChapter != null && (chaptersPlayed.Count == 0 || (chaptersPlayed.Count > 0 && !chaptersPlayed[chaptersPlayed.Count - 1].Equals(currentChapter))))
+        if (!IsCurrentRunEndless())
         {
-            chaptersPlayed.Add(currentChapter);
+            if (currentChapter != null && (chaptersPlayed.Count == 0 || (chaptersPlayed.Count > 0 && !chaptersPlayed[chaptersPlayed.Count - 1].Equals(currentChapter))))
+            {
+                chaptersPlayed.Add(currentChapter);
+            }
         }
 
         // Game must be saved
@@ -854,11 +1370,18 @@ public class RunManager : MonoBehaviour
             Debug.Log("Run - Show scores. " + chapterRemainingTime.ToString("0.00") + " seconds left on the timer");
         }
 
-        int playedTimeThisChapter = Mathf.RoundToInt(currentChapter.chapterData.chapterLengthInSeconds - Mathf.Clamp(chapterRemainingTime, 0, currentChapter.chapterData.chapterLengthInSeconds));
-
+        int playedTimeThisChapter = 0;
+        if (IsCurrentRunEndless())
+        {
+            playedTimeThisChapter = Mathf.RoundToInt(runPlayTime);
+        }
+        else
+        {
+            playedTimeThisChapter = Mathf.RoundToInt(currentChapter.chapterData.chapterLengthInSeconds * runTimeModifer - Mathf.Clamp(chapterRemainingTime, 0, currentChapter.chapterData.chapterLengthInSeconds * runTimeModifer));
+        }
 
         // Display the score screen
-        ScoreManager.instance.ShowScores(chaptersPlayed, playedChaptersKillCounts, currentPlayedCharacter, ownedItems, unlockedAchievements, playedTimeThisChapter, currencyCollectedInThisRun);
+        ScoreManager.instance.ShowScores(chaptersPlayed, playedChaptersKillCounts, currentPlayedCharacter, ownedItems, unlockedAchievements, playedTimeThisChapter, currencyCollectedInThisRun, runTimeModifer, isEndlessMode: IsCurrentRunEndless());
     }
 
     public void EndChapter()
@@ -912,10 +1435,34 @@ public class RunManager : MonoBehaviour
         }
     }
 
+    public void StartEndless()
+    {
+        runIsEndless = true;
+
+        // Timer starts at zero and increases
+        chapterRemainingTime = 0;
+
+        // Remove enemies on screen
+        EnemiesManager.instance.ClearAllEnemies();
+
+        // Remove damage texts
+        EnemiesManager.instance.ClearAllDamageTexts();
+
+        // Remove collectibles on screen
+        CollectiblesManager.instance.ClearAllCollectibles();
+
+        currentChapter = null;
+
+        // Save current selection to Game Manager, for future quick start and stuff
+        GameManager.instance.SaveLastPlayedCharacterGameModeStartingChapterAndHat(currentPlayedCharacter.characterID, playedGameModes.ToString(), "Endless", RunModifierManager.instance.selectedHatName);
+
+        StartCoroutine(StartChapterAsync());
+    }
+
     public void StartChapter(Chapter chapter)
     {
         // Set timer
-        chapterRemainingTime = chapter.chapterData.chapterLengthInSeconds;
+        chapterRemainingTime = chapter.chapterData.chapterLengthInSeconds * runTimeModifer;
 
         // Remove enemies on screen
         EnemiesManager.instance.ClearAllEnemies();
@@ -936,11 +1483,11 @@ public class RunManager : MonoBehaviour
             // EXCEPT IN THE CASE OF TOAD'S CHALLENGE
             if (chapter.chapterID.Equals("[CH_ENDING_TOAD]"))
             {
-                GameManager.instance.RemoveSelectedCharacterGameModeAndStartingChapter();
+                GameManager.instance.ClearLastPlayedCharacterGameModeStartingChapterAndHat();
             }
             else
             {
-                GameManager.instance.SaveSelectedCharacterGameModeAndStartingChapter(currentPlayedCharacter.characterID, playedGameModes.ToString(), chapter.chapterID);
+                GameManager.instance.SaveLastPlayedCharacterGameModeStartingChapterAndHat(currentPlayedCharacter.characterID, playedGameModes.ToString(), chapter.chapterID, RunModifierManager.instance.selectedHatName);
             }
         }
 
@@ -996,27 +1543,35 @@ public class RunManager : MonoBehaviour
         player.healthBar.SetHealthRecovery(player.GetHealthRecovery());
         player.healthBar.ResetHealth();
 
+        // Stop God Mode, Freeze/Poison/Curse & Level up/down all, Super goop
+        player.ResetGodMode();
+        player.StopAndResetAllExplosionEffects(); // global effects explosions
+        EnemiesManager.instance.StopAndResetAllGlobalEffects();
+
         // Clear old map
         MapBehaviour.instance.ClearMap();
 
         // Prepare compass arrows
         ClearCompassArrows();
-        List<FixedCollectible> fixedCollectiblesList = currentChapter.chapterData.specialCollectiblesOnTheMap;
-        foreach (FixedCollectible collectible in fixedCollectiblesList)
+        if (currentChapter != null)
         {
-            if (ChapterManager.instance.IsFixedCollectibleShownByCompassInChapter(currentChapter, collectible, out bool collectibleHasBeenFoundOnce))
+            List<FixedCollectible> fixedCollectiblesList = currentChapter.chapterData.specialCollectiblesOnTheMap;
+            foreach (FixedCollectible collectible in fixedCollectiblesList)
             {
-                GameObject arrow = Instantiate(compassArrowPrefab, compassParent);
-                arrow.GetComponent<CompassArrowBehaviour>().SetCollectibleTileCoordinates(collectible.tileCoordinates);
-                arrow.GetComponent<CompassArrowBehaviour>().SetCollectibleHasBeenFound(collectibleHasBeenFoundOnce);
-                arrow.GetComponent<CompassArrowBehaviour>().knownItemSprite.sprite = DataManager.instance.GetSpriteForCollectible(collectible);
-                if (collectible.collectibleType == FixedCollectibleType.HAT)
+                if (ChapterManager.instance.IsFixedCollectibleShownByCompassInChapter(currentChapter, collectible, out bool collectibleHasBeenFoundOnce))
                 {
-                    arrow.GetComponent<CompassArrowBehaviour>().knownItemSprite.transform.rotation = new Quaternion(0, 0, 180, 0);
-                }
-                arrow.GetComponent<CompassArrowBehaviour>().knownItemSprite.SetNativeSize();
+                    GameObject arrow = Instantiate(compassArrowPrefab, compassParent);
+                    arrow.GetComponent<CompassArrowBehaviour>().SetCollectibleTileCoordinates(collectible.tileCoordinates);
+                    arrow.GetComponent<CompassArrowBehaviour>().SetCollectibleHasBeenFound(collectibleHasBeenFoundOnce);
+                    arrow.GetComponent<CompassArrowBehaviour>().knownItemSprite.sprite = DataManager.instance.GetSpriteForCollectible(collectible);
+                    if (collectible.collectibleType == FixedCollectibleType.HAT)
+                    {
+                        arrow.GetComponent<CompassArrowBehaviour>().knownItemSprite.transform.rotation = new Quaternion(0, 0, 180, 0);
+                    }
+                    arrow.GetComponent<CompassArrowBehaviour>().knownItemSprite.SetNativeSize();
 
-                compassArrowsList.Add(arrow.GetComponent<CompassArrowBehaviour>());
+                    compassArrowsList.Add(arrow.GetComponent<CompassArrowBehaviour>());
+                }
             }
         }
 
@@ -1037,12 +1592,14 @@ public class RunManager : MonoBehaviour
 
         // Set current wave
         currentWaveIndex = 0;
+        currentWaveEndlessMode = null;
         WaveData currentWave = GetCurrentWave();
-        waveRemainingTime = currentWave.duration;
+        waveRemainingTime = currentWave.duration * runTimeModifer;
         EnemiesManager.instance.InitializeWave(GetCurrentWave());
 
         // If character is ghost in that chapter, force it to ghost sprite
-        player.ForceGhost(currentChapter.chapterData.characterStyleChange == CharacterStyle.GHOST);
+        if (currentChapter != null)
+            player.ForceGhost(currentChapter.chapterData.characterStyleChange == CharacterStyle.GHOST);
 
         yield return new WaitForSecondsRealtime(2.9f);
 
@@ -1063,14 +1620,24 @@ public class RunManager : MonoBehaviour
         yield return new WaitForSecondsRealtime(0.1f);
 
         // Set up condition count UI.
-        SetNextChapterConditionCount(currentChapter.chapterData.nextChapterConditionCount);
-        UIManager.instance.ShowCountUI(currentChapter.chapterData.nextChapterConditionCount.countType != NextChapterConditionCountType.None);
+        if (currentChapter != null)
+        {
+            SetNextChapterConditionCount(currentChapter.chapterData.nextChapterConditionCount);
+            UIManager.instance.ShowCountUI(currentChapter.chapterData.nextChapterConditionCount.countType != NextChapterConditionCountType.None);
+        }
 
         // Show Game UI
         UIManager.instance.ShowGameUI();
 
         // Start game!
-        chapterRemainingTime = currentChapter.chapterData.chapterLengthInSeconds;
+        if (runIsEndless || currentChapter == null)
+        {
+            chapterRemainingTime = 0;
+        }
+        else
+        {
+            chapterRemainingTime = currentChapter.chapterData.chapterLengthInSeconds * runTimeModifer;
+        }
         GameManager.instance.hasGameStarted = true;
         GameManager.instance.isGameRunning = true;
         ChapterManager.instance.chapterChoiceIsVisible = false;
@@ -1086,9 +1653,16 @@ public class RunManager : MonoBehaviour
 
     public void UpdateTime(float deltaTime)
     {
-        chapterRemainingTime -= Time.deltaTime;
+        if (IsCurrentRunEndless())
+        {
+            chapterRemainingTime += Time.deltaTime;
+        }
+        else
+        {
+            chapterRemainingTime -= Time.deltaTime;
+        }
 
-        if (Mathf.RoundToInt(chapterRemainingTime + Time.deltaTime) > 0 && Mathf.RoundToInt(chapterRemainingTime) <= 0)
+        if (!IsCurrentRunEndless() && Mathf.RoundToInt(chapterRemainingTime + Time.deltaTime) > 0 && Mathf.RoundToInt(chapterRemainingTime) <= 0)
         {
             SoundManager.instance.PlayChapterEndSound();
 
@@ -1123,7 +1697,16 @@ public class RunManager : MonoBehaviour
         GameObject weaponPrefab = weaponData.weaponPrefab;
 
         // Instantiate weapon from prefab
-        GameObject weaponGo = Instantiate(weaponPrefab, player.weaponStartPoint.position, Quaternion.identity, player.weaponsParent);
+        Transform weaponParent = player.weaponsParent;
+        if (weaponData.weaponType == TongueType.EDGE)
+        {
+            weaponParent = player.edgeTongueParent;
+        }
+        if (weaponData.weaponType == TongueType.TONGUEZILLA)
+        {
+            weaponParent = player.tonguezillaParent;
+        }
+        GameObject weaponGo = Instantiate(weaponPrefab, player.weaponStartPoint.position, Quaternion.identity, weaponParent);
         weaponGo.name = $"{weaponData.weaponName}_{weaponItem.activeWeaponsList.Count + 1}";
 
         if (weaponItem.activeWeaponsList.Count > 0)
@@ -1140,6 +1723,85 @@ public class RunManager : MonoBehaviour
         weaponItem.activeWeaponsList.Add(weaponGo);
     }
 
+    public void RemoveRunItem(RunItemData removedItemData)
+    {
+        string log = "Run - Remove a Run item: " + removedItemData.itemName;
+
+        // Get Item Type (weapon, stat boost, or consumable)
+        RunItemType pickedItemType = removedItemData.GetItemType();
+        switch (pickedItemType)
+        {
+            case RunItemType.CONSUMABLE:
+                break;
+            case RunItemType.STAT_BONUS: // Remove this item from the list
+                log += " > item is a stat bonus";
+
+                RunStatItemInfo removedStatItemInfo = null;
+                // Find the item in the owned items list
+                foreach (RunItemInfo ownedItem in ownedItems)
+                {
+                    RunItemData itemData = ownedItem.GetRunItemData();
+                    if (itemData.Equals(removedItemData))
+                    {
+                        // We own such an item
+                        removedStatItemInfo = ownedItem as RunStatItemInfo;
+                        log += " (owned, level " + ownedItem.level + ")";
+
+                        break;
+                    }
+                }
+
+                // Resolve the item removed for the player
+                player.RemoveStatItem(removedStatItemInfo);
+
+                // Remove the RunItemInfo object from the list of owned items
+                if (removedStatItemInfo != null)
+                    ownedItems.Remove(removedStatItemInfo);
+                
+                break;
+            case RunItemType.WEAPON:
+                log += " > item is a tongue";
+
+                // We need to despawn any tongue of that type and remove the item itself
+                List<RunWeaponInfo> ownedWeapons = GetOwnedWeapons();
+                RunWeaponInfo removedWeaponInfo = null;
+                foreach (RunWeaponInfo ownedWeapon in ownedWeapons)
+                {
+                    if (ownedWeapon.weaponItemData.Equals(removedItemData))
+                    {
+                        // We own such an item and we want to remove it
+                        removedWeaponInfo = ownedWeapon;
+
+                        log += $" (owned, level {ownedWeapon.level})";
+
+                        removedWeaponInfo.level = 0; // Set level to zero
+
+                        // We need to destroy all similar active weapons
+                        float destroyDelay = 0.03f;
+                        foreach (GameObject weaponGo in removedWeaponInfo.activeWeaponsList)
+                        {
+                            GameObject.Destroy(weaponGo, destroyDelay);
+                        }
+                        removedWeaponInfo.activeWeaponsList.Clear();
+
+                        if (ownedItems.Contains(removedWeaponInfo))
+                            ownedItems.Remove(removedWeaponInfo);                        
+
+                        break;
+                    }
+                }
+                break;
+        }
+
+        // Remove run item from UI, free the slot
+        FreeRunItemSlot(removedItemData);
+
+        if (logsVerboseLevel == VerboseLevel.MAXIMAL)
+        {
+            Debug.Log(log);
+        }
+    }
+
     public void PickRunItem(RunItemData pickedItemData)
     {
         string log = "Run - Pick a Run item: " + pickedItemData.itemName;
@@ -1147,12 +1809,27 @@ public class RunManager : MonoBehaviour
         // Get Item Type (weapon, stat boost, or consumable)
         RunItemType pickedItemType = pickedItemData.GetItemType();
 
+        bool itemIsAFrusion = (pickedItemData.frusionRequirementList.Count > 0);
+        if (itemIsAFrusion)
+        {
+            // Remove required items
+            foreach (RunItemData requiredItemData in pickedItemData.frusionRequirementList)
+            {
+                RemoveRunItem(requiredItemData);
+            }
+        }
+
         bool itemIsNew = true;
         int level = 0;
         RunItemInfo pickedItemInfo = null;
 
         switch (pickedItemType)
         {
+            case RunItemType.PERMANENT_UPGRADE:
+                // Resolve this permanent upgrade once
+                log += " > item is a permanent upgrade\n";
+                player.ResolvePickedPermanentUpgrade(currentPlayedCharacter, pickedItemData as RunPermanentUpgradeItemData);
+                break;
             case RunItemType.CONSUMABLE:
                 // Resolve this consumable once
                 log += " > item is a consumable\n";
@@ -1187,6 +1864,11 @@ public class RunManager : MonoBehaviour
                     newStatItemInfo.itemData = pickedItemData as RunStatItemData;
 
                     pickedItemInfo = newStatItemInfo;
+
+                    // If all slots were already filled and the new item creates a new one, then we should increase the slot count
+                    int ownedStatItemCount = ownedItems.Count(x => (x is RunStatItemInfo));
+                    if (ownedStatItemCount == player.statItemSlotsCount)
+                        player.statItemSlotsCount++;
 
                     ownedItems.Add(pickedItemInfo);
 
@@ -1254,6 +1936,11 @@ public class RunManager : MonoBehaviour
                     newWeaponInfo.weaponItemData = pickedItemData as RunWeaponItemData;
 
                     pickedItemInfo = newWeaponInfo;
+
+                    // If all slots were already filled and the new item creates a new one, then we should increase the slot count
+                    int ownedWeaponsCount = ownedItems.Count(x => (x is RunWeaponInfo));
+                    if (ownedWeaponsCount == player.weaponSlotsCount)
+                        player.weaponSlotsCount++;
 
                     ownedItems.Add(pickedItemInfo);
 
@@ -1414,13 +2101,13 @@ public class RunManager : MonoBehaviour
             // Update post its values
             UpdateRerollBanishSkipPostIts();
 
-            foreach (Animator animator in levelUpChoicesButtonAnimators)
+            foreach (UILevelUpChoicePanel levelUpChoicePanel in levelUpChoicesPanels)
             {
-                animator.SetBool("Banish", false);
+                levelUpChoicePanel.animator.SetBool("Banish", false);
             }
 
             // Default select first item
-            UIManager.instance.SetSelectedButton(levelUpChoicesPanels[0]);
+            UIManager.instance.SetSelectedButton(levelUpChoicesPanels[0].parentPanel);
 
             if (logsVerboseLevel == VerboseLevel.MAXIMAL)
             {
@@ -1443,13 +2130,13 @@ public class RunManager : MonoBehaviour
             banishPostit.GetComponent<CanvasGroup>().blocksRaycasts = true;
 
             isUsingBanishForCurrentItemSelection = true;
-            foreach (Animator animator in levelUpChoicesButtonAnimators)
+            foreach (UILevelUpChoicePanel levelUpChoicePanel in levelUpChoicesPanels)
             {
-                animator.SetBool("Banish", true);
+                levelUpChoicePanel.animator.SetBool("Banish", true);
             }
 
             // Default select first item
-            UIManager.instance.SetSelectedButton(levelUpChoicesPanels[0]);
+            UIManager.instance.SetSelectedButton(levelUpChoicesPanels[0].parentPanel);
 
             if (logsVerboseLevel == VerboseLevel.MAXIMAL)
             {
@@ -1460,12 +2147,13 @@ public class RunManager : MonoBehaviour
 
     public void LevelUP()
     {
+        lastLevelUpTime = Time.time;
         isUsingBanishForCurrentItemSelection = false;
-        foreach (Animator animator in levelUpChoicesButtonAnimators)
+        foreach (UILevelUpChoicePanel levelUpChoicePanel in levelUpChoicesPanels)
         {
             if (levelUpPanel.activeSelf)
             {
-                animator.SetBool("Banish", false);
+                levelUpChoicePanel.animator.SetBool("Banish", false);
             }
         }
         levelUpChoiceIsVisible = true;
@@ -1522,7 +2210,7 @@ public class RunManager : MonoBehaviour
     public void ShowLevelUpItemSelection(List<RunItemData> possibleItems, List<int> itemLevels)
     {
         levelUpPanel.GetComponent<CanvasGroup>().interactable = true;
-        EventSystem.current.SetSelectedGameObject(levelUpChoicesPanels[0]);
+        EventSystem.current.SetSelectedGameObject(levelUpChoicesPanels[0].parentPanel);
 
         int similarItemsCountInCaseOfReroll = RunItemManager.instance.ItemRerollSimilarItemsCount(possibleItems);
         UpdateRerollBanishSkipPostIts((similarItemsCountInCaseOfReroll < 3));
@@ -1535,8 +2223,9 @@ public class RunManager : MonoBehaviour
         UIManager.instance.levelUpPanel.SetActive(true);
         UIManager.instance.levelUpPanelAnimator.SetBool("Visible", true);
 
-        foreach (GameObject panel in levelUpChoicesPanels)
+        foreach (UILevelUpChoicePanel levelUpChoicePanel in levelUpChoicesPanels)
         {
+            GameObject panel = levelUpChoicePanel.parentPanel;
             panel.SetActive(false);
         }
 
@@ -1547,49 +2236,114 @@ public class RunManager : MonoBehaviour
             int level = itemLevels[index];
             int nextLevel = level + 1;
 
-            levelUpChoicesPanels[index].SetActive(true);
-            levelUpChoicesTitles[index].text = item.itemName;
+            levelUpChoicesPanels[index].parentPanel.SetActive(true);
+
+            levelUpChoicesPanels[index].title.text = item.itemName;
 
             bool newItem = false;
             bool maxLevelItem = false;
 
+            bool frusionItem = (item.frusionRequirementList.Count > 0);
+            levelUpChoicesPanels[index].frusionParentPanel.SetActive(frusionItem);
+            if (frusionItem)
+            {
+                levelUpChoicesPanels[index].frusionItemIcon1.gameObject.SetActive(item.frusionRequirementList.Count >= 1);
+                if (item.frusionRequirementList.Count >= 1)
+                {
+                    levelUpChoicesPanels[index].frusionItemIcon1.sprite = item.frusionRequirementList[0].icon;
+                }
+
+                levelUpChoicesPanels[index].frusionItemIcon2.gameObject.SetActive(item.frusionRequirementList.Count >= 2);
+                if (item.frusionRequirementList.Count >= 2)
+                {
+                    levelUpChoicesPanels[index].frusionItemIcon2.sprite = item.frusionRequirementList[1].icon;
+                }
+
+                levelUpChoicesPanels[index].frusionItemIcon3.gameObject.SetActive(item.frusionRequirementList.Count >= 3);
+                if (item.frusionRequirementList.Count >= 3)
+                {
+                    levelUpChoicesPanels[index].frusionItemIcon3.sprite = item.frusionRequirementList[2].icon;
+                }
+            }
+
+            UILevelUpChoicePanelStyle buttonStyle = levelUpChoicesPanelStyle_levelUpItem;
+
+            levelUpChoicesPanels[index].newItemParentPanel.SetActive(false);
+            levelUpChoicesPanels[index].newTongueParentPanel.SetActive(false);
+            levelUpChoicesPanels[index].permanentParentPanel.SetActive(false);
+            levelUpChoicesPanels[index].frusionAndNewItemParentPanel.SetActive(false);
+            levelUpChoicesPanels[index].frusionAndNewTongueParentPanel.SetActive(false);
+            levelUpChoicesPanels[index].frusionAndPermanentParentPanel.SetActive(false);
             switch (itemType)
             {
                 case RunItemType.CONSUMABLE:
                     // item without levels
-                    levelUpChoicesLevels[index].color = defaultUIColor;
-                    levelUpChoicesLevels[index].text = "";
-                    levelUpChoicesDescriptions[index].text = (item as RunConsumableItemData).description;
+                    levelUpChoicesPanels[index].level.text = "";
+                    levelUpChoicesPanels[index].description.text = (item as RunConsumableItemData).description;
+                    buttonStyle = levelUpChoicesPanelStyle_consumable;
                     break;
                 case RunItemType.WEAPON:
                     newItem = (level == 0);
                     maxLevelItem = (nextLevel >= item.GetMaxLevel());
+                    if (frusionItem)
+                    {
+                        levelUpChoicesPanels[index].frusionAndNewTongueParentPanel.SetActive(newItem);
+                    }
+                    else
+                    {
+                        levelUpChoicesPanels[index].newTongueParentPanel.SetActive(newItem);
+                    }
                     break;
                 case RunItemType.STAT_BONUS:
                     newItem = (level == 0);
                     maxLevelItem = (nextLevel >= item.GetMaxLevelCount());
+                    if (frusionItem)
+                    {
+                        levelUpChoicesPanels[index].frusionAndNewItemParentPanel.SetActive(newItem);
+                    }
+                    else
+                    {
+                        levelUpChoicesPanels[index].newItemParentPanel.SetActive(newItem);
+                    }
+                    break;
+                case RunItemType.PERMANENT_UPGRADE:
+                    // item without levels
+                    levelUpChoicesPanels[index].level.text = "";
+                    levelUpChoicesPanels[index].frusionAndPermanentParentPanel.SetActive(true);
+                    buttonStyle = levelUpChoicesPanelStyle_permanent;
                     break;
             }
 
+
+            levelUpChoicesPanels[index].maxLevelParentPanel.SetActive(maxLevelItem && !frusionItem);
+
             if (itemType != RunItemType.CONSUMABLE)
             {
-                if (newItem)
+                if (frusionItem)
                 {
-                    levelUpChoicesLevels[index].color = newItemColor;
-                    levelUpChoicesLevels[index].text = "New!";
+                    levelUpChoicesPanels[index].level.text = "";
+                    if (itemType != RunItemType.PERMANENT_UPGRADE)
+                        buttonStyle = levelUpChoicesPanelStyle_frusion;
+                }
+                else if (newItem)
+                {
+                    levelUpChoicesPanels[index].level.text = "";
+                    buttonStyle = levelUpChoicesPanelStyle_newItem;
                 }
                 else if (maxLevelItem)
                 {
-                    levelUpChoicesLevels[index].color = maxLevelColor;
                     //levelUpChoicesLevels[index].text = $"LVL {nextLevel} (MAX)";
-                    levelUpChoicesLevels[index].text = "LVL " + nextLevel.ToString();
+                    //levelUpChoicesPanels[index].level.text = "LVL " + nextLevel.ToString();
+                    levelUpChoicesPanels[index].level.text = "";
+                    buttonStyle = levelUpChoicesPanelStyle_maxLevelItem;
                 }
                 else
                 {
-                    levelUpChoicesLevels[index].color = defaultUIColor;
-                    levelUpChoicesLevels[index].text = "LVL " + nextLevel.ToString();
+                    levelUpChoicesPanels[index].level.text = "LVL " + nextLevel.ToString();
+                    buttonStyle = levelUpChoicesPanelStyle_levelUpItem;
                 }
 
+                // Set description
                 string description = "Better?";
                 if (newItem)
                 {
@@ -1622,18 +2376,37 @@ public class RunManager : MonoBehaviour
                     // Stat bonus item that we already have
                     description = (item as RunStatItemData).statBoostLevels[level].description;
                 }
+                else if (itemType == RunItemType.PERMANENT_UPGRADE)
+                {
+                    // A permanent upgrade
+                    description = (item as RunPermanentUpgradeItemData).description;
 
-                levelUpChoicesDescriptions[index].text = description.Replace("\\n", "\n");
+                    if (description.Contains("[FROGNAME]"))
+                    {
+                        if (currentPlayedCharacter.characterData.characterID.Equals("MINIFROG"))
+                        {
+                            description = description.Replace("[FROGNAME]", currentPlayedCharacter.characterData.characterName + ", twice!");
+                        }
+                        else
+                        {
+                            description = description.Replace("[FROGNAME]", currentPlayedCharacter.characterData.characterName + " and " + CharacterManager.instance.GetCharacterData("MINIFROG").characterName);
+                        }
+                    }
+                }
+
+                levelUpChoicesPanels[index].description.text = description.Replace("\\n", "\n");
             }
 
-            levelUpChoicesIcons[index].sprite = item.icon;
-            levelUpChoicesIcons[index].color = (item.icon == null) ? new Color(0, 0, 0, 0) : Color.white;
+            levelUpChoicesPanels[index].SetPanelStyle(buttonStyle);
+
+            levelUpChoicesPanels[index].itemIcon.sprite = item.icon;
+            levelUpChoicesPanels[index].itemIcon.color = (item.icon == null) ? new Color(0, 0, 0, 0) : Color.white;
 
             index++;
         }
 
         // Default select first item
-        UIManager.instance.SetSelectedButton(levelUpChoicesPanels[0]);
+        UIManager.instance.SetSelectedButton(levelUpChoicesPanels[0].parentPanel);
     }
 
     #endregion
@@ -1680,6 +2453,51 @@ public class RunManager : MonoBehaviour
         {
             child.gameObject.SetActive(false);
             Destroy(child.gameObject);
+        }
+    }
+
+    private void FreeRunItemSlot(RunItemData item)
+    {
+        // Find the slot occupied by the item
+        Transform backgroundParent = null;
+        Transform iconParent = null;
+        switch (item.GetItemType())
+        {
+            case RunItemType.WEAPON:
+                backgroundParent = tongueSlotsBackgroundsParent;
+                iconParent = tongueSlotsIconsParent;
+                break;
+
+            case RunItemType.STAT_BONUS:
+                backgroundParent = statItemSlotsBackgroundsParent;
+                iconParent = statItemSlotsIconsParent;
+                break;
+
+            // If an item is not a tongue or a stat item, it should not be displayed.
+            default:
+                return;
+        }
+
+        // Find the child that contains the icon we want to remove
+        // Clear that icon then push the empty slot to the end of the hierarchy
+        foreach (Transform currentSlot in iconParent)
+        {
+            GameObject currentIcon = currentSlot.transform.Find("Icon").gameObject;
+
+            if (!currentIcon.activeSelf)
+                continue; // The slot we are checking has no active icon (no item)
+
+            Image currentImage = currentIcon.GetComponent<Image>();
+            Sprite currentSprite = currentImage.sprite;
+
+            if (currentSprite == item.icon)
+            {
+                // We found the slot that contains the item we want to remove
+                currentImage.sprite = null;
+                currentIcon.SetActive(false);
+                currentSlot.SetAsLastSibling();
+                break;
+            }
         }
     }
 
@@ -1736,7 +2554,7 @@ public class RunManager : MonoBehaviour
         return Instantiate(slotIconPrefab, iconParent).transform;
     }
 
-    #endregion
+    #endregion UI
 
     #region Collect Collectible
 
@@ -1762,7 +2580,21 @@ public class RunManager : MonoBehaviour
                 }
                 break;
             case CollectibleType.XP_BONUS:
-                IncreaseXP(collectibleValue * (1 + player.GetExperienceBoost()));
+                float actualExperiencePoints = collectibleValue * (1 + player.GetExperienceBoost());
+                // Increase experience depending on which chapter is played
+                actualExperiencePoints *= GetChapterCount();
+                // Change experience depending on how long it's been since last level up
+                float timeSinceLastLevelUp = Time.time - lastLevelUpTime;
+                float xpTimeFactor = xpFactorRelativeToTimeSinceLastLevelup.Evaluate(Mathf.Clamp(timeSinceLastLevelUp, 0,60));
+                actualExperiencePoints *= xpTimeFactor;
+                if ((xp + actualExperiencePoints) >= nextLevelXp)
+                {
+                    IncreaseXP(nextLevelXp - xp);
+                }
+                else
+                {
+                    IncreaseXP(actualExperiencePoints);
+                }
                 SoundManager.instance.PlayPickUpXPSound(collectibleValue);
                 if (logsVerboseLevel == VerboseLevel.MAXIMAL)
                 {
@@ -1802,7 +2634,7 @@ public class RunManager : MonoBehaviour
                 }
                 break;
             case CollectibleType.POWERUP_GODMODE:
-                player.ApplyGodMode(DataManager.instance.powerUpGodModeTotalDuration, DataManager.instance.powerUpGodModeBlinkingDuration);
+                player.ApplyGodMode(DataManager.instance.powerUpGodModeTotalDuration, DataManager.instance.powerUpGodModeBlinkingDuration, currentPlayedCharacter);
                 SoundManager.instance.PlayFreezeAllSound();
                 if (logsVerboseLevel == VerboseLevel.MAXIMAL)
                 {
@@ -1932,7 +2764,7 @@ public class RunManager : MonoBehaviour
         {
             // Select first choice on level up panel
             levelUpPanel.GetComponent<CanvasGroup>().interactable = true;
-            EventSystem.current.SetSelectedGameObject(levelUpChoicesPanels[0]);
+            EventSystem.current.SetSelectedGameObject(levelUpChoicesPanels[0].parentPanel);
         }
     }
 
@@ -2088,7 +2920,10 @@ public class RunManager : MonoBehaviour
         SoundManager.instance.PauseInGameLoopedSFX();
 
         // Save that data in the save file: this fixed collectible has been found!
-        ChapterManager.instance.FoundFixedCollectible(currentChapter, collectibleInfo);
+        if (currentChapter != null)
+        {
+            ChapterManager.instance.FoundFixedCollectible(currentChapter, collectibleInfo);
+        }
     }
 
     #endregion

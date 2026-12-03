@@ -18,6 +18,7 @@ public enum VerboseLevel
 
 /// <summary>
 /// TongueEffect will be used as a mask, as a tongue could have multiple of these effects at the same time.
+/// Edit: I guess we're not using it as a mask anymore? So no multiple effects at the same time.
 /// </summary>
 [System.Serializable]
 public enum TongueEffect
@@ -26,7 +27,10 @@ public enum TongueEffect
     VAMPIRE = 1,
     POISON = 2,
     FREEZE = 4,
-    CURSE = 8
+    CURSE = 8,
+    FROIN = 9,
+    XP = 10,
+    TRUCE = 11
 }
 
 [System.Serializable]
@@ -41,7 +45,8 @@ public enum RunItemType
 {
     CONSUMABLE,
     STAT_BONUS,
-    WEAPON
+    WEAPON,
+    PERMANENT_UPGRADE
 }
 
 /// <summary>
@@ -61,7 +66,19 @@ public enum TongueType
     FREEZE, // target nearest, high range, low damage, stop enemies. BLUE
     CURSED, // target nearest, medium range, high damage, high speed, make enemies faster. PURPLE OR ORANGE
     RANDOM, // target random direction, high range, high damage, medium speed. Random effects and random colors
-    CAT // target in front of frog, SUPER WIDE, shorter, TONS OF DAMAGE
+    CAT, // target in front of frog, SUPER WIDE, shorter, TONS OF DAMAGE
+
+    // Frusions
+    POISONTATING, // same movement as a rotatongue, but it does poison damage instead of regular damage
+    EDGE, // This tongue moves in a straight line from the edges of the screen
+    DART, // Super quick and goes off the screen, hitting everything in its way
+    FROIN, // Dark yellow, zig zag, long, quick and makes the bugs spawn froins when hit and only froins when eaten
+    XP, // Dark blue, shape of a star, makes bugs spawn XP and only drop XP when eaten
+    FREEZETATING, // same movement as a rotatongue, but it does freeze damage instead of regular damage
+    VAMPITATING, // same movement as a rotatongue, but it does vampire damage instead of regular damage
+    TRUCE, // evolution from Cursed tongue, it has the power to stop bugs from chasing you (they switch to random move pattern)
+    ENDLESS, // A very very longue randotongue (essentially the exact same as randotongue)
+    TONGUEZILLA, // Like Edge tongue but only left/right and cat shaped instead of frog shaped
 }
 
 /// <summary>
@@ -92,6 +109,8 @@ public class HatInfo
     public HatType hatType;
     public Sprite hatSprite;
     public float hatHeight;
+    public string hatName;
+    public Sprite hatIcon;
 }
 
 [System.Serializable]
@@ -162,6 +181,14 @@ public class BugTypeSprites
 {
     public EnemyType bugType;
     public Sprite bugTypeSprites;
+}
+
+[System.Serializable]
+public class GameModeInfo
+{
+    public GameMode gameMode;
+    public string displayName;
+    public Sprite modeIcon;
 }
 
 /// <summary>
@@ -255,6 +282,8 @@ public class DataManager : MonoBehaviour
     [Header("Next Chapter Condition Count")]
     public List<NextChapterConditionCountInfo> nextChapterConditionCountInfoList;
 
+    [Header("Game mode display names")]
+    public List<GameModeInfo> gameModeInfo;
 
     private Vector3 farAwayPosition;
 
@@ -446,6 +475,19 @@ public class DataManager : MonoBehaviour
             result = info.hatSprite;
         }
         return result;
+    }
+
+    public HatType GetTypeOfHatFromString(string hatName)
+    {
+        HatType returnThisHatType = HatType.NO_HAT;
+        foreach (HatInfo hatInfo in hatInfoList)
+        {
+            if (hatInfo.hatName == hatName)
+            {
+                returnThisHatType = hatInfo.hatType;
+            }
+        }
+        return returnThisHatType;
     }
 
     public Sprite GetSpriteForCollectible(FixedCollectible collectible)

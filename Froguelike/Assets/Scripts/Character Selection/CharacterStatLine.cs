@@ -11,6 +11,8 @@ public class CharacterStatLine : MonoBehaviour
     public TextMeshProUGUI totalValueTextMesh;
     public TextMeshProUGUI frogValueTextMesh;
     public TextMeshProUGUI shopValueTextMesh;
+    public Color defaultTextColor;
+    public Color eternalTextColor;
 
     private string GetStringForValue(float value, bool usePercent)
     {
@@ -24,13 +26,13 @@ public class CharacterStatLine : MonoBehaviour
             }
             else
             {
-                result = $"{sign}{value.ToString("0.#")}";
+                result = $"{sign}{value.ToString("0.##")}";
             }
         }
         return result;
     }
 
-    public void Initialize(CharacterStat stat, float totalValue, float frogValue, float shopValue, bool frogIsUnlocked)
+    public void Initialize(CharacterStat stat, float totalValue, float frogValue, float shopValue, bool frogIsUnlocked, bool hasEternalUpgrade)
     {
         if (DataManager.instance.TryGetStatData(stat, out string shortName, out string longName, out string unit, out bool usePercent, out Sprite icon))
         {
@@ -40,21 +42,14 @@ public class CharacterStatLine : MonoBehaviour
             nameTextMesh.SetText(longName);
 
             // Values
-            string totalValueSign = (totalValue >= 0) ? "+" : "";
-
             string frogValueStr = frogIsUnlocked ? GetStringForValue(frogValue, usePercent) : "?";
             string shopValueStr = GetStringForValue(shopValue, usePercent);
+            string totalValueStr = frogIsUnlocked ? GetStringForValue(totalValue, usePercent) : "?";
 
-            if (usePercent)
-            {
-                totalValueTextMesh.SetText($"{totalValueSign}{totalValue.ToString("P0").Replace(" ٪", "%")}{unit}");
-            }
-            else
-            {
-                totalValueTextMesh.SetText($"{totalValue.ToString()}{unit}");
-            }
             frogValueTextMesh.SetText(frogValueStr);
+            frogValueTextMesh.color = hasEternalUpgrade ? eternalTextColor : defaultTextColor;
             shopValueTextMesh.SetText(shopValueStr);
+            totalValueTextMesh.SetText(totalValueStr);
         }
     }
 }

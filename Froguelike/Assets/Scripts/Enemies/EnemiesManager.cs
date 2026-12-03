@@ -148,6 +148,9 @@ public class EnemyInstance
     public ParticleSystem enemyPoisonParticles;
     public ParticleSystem enemyCurseParticles;
     public ParticleSystem enemyVampireParticles;
+    public ParticleSystem enemyFroinParticles;
+    public ParticleSystem enemyXPParticles;
+    public ParticleSystem enemyTruceParticles;
 
     // A link to the last weapon that hit this enemy
     public Transform lastWeaponHitTransform;
@@ -176,6 +179,9 @@ public class EnemyInstance
         enemyPoisonParticles = enemyTransform.Find("Poison Particles").GetComponent<ParticleSystem>();
         enemyCurseParticles = enemyTransform.Find("Curse Particles").GetComponent<ParticleSystem>();
         enemyVampireParticles = enemyTransform.Find("Vampire Particles").GetComponent<ParticleSystem>();
+        enemyFroinParticles = enemyTransform.Find("Froin Particles").GetComponent<ParticleSystem>();
+        enemyXPParticles = enemyTransform.Find("XP Particles").GetComponent<ParticleSystem>();
+        enemyTruceParticles = enemyTransform.Find("Truce Particles").GetComponent<ParticleSystem>();
     }
 
     public void RemovePoison()
@@ -262,6 +268,9 @@ public class EnemyInstance
         enemyFreezeParticles.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
         enemyPoisonParticles.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
         enemyVampireParticles.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+        enemyFroinParticles.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+        enemyXPParticles.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+        enemyTruceParticles.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
     }
 }
 
@@ -326,6 +335,9 @@ public class EnemiesManager : MonoBehaviour
     public Color damageTextColor_poison;
     public Color damageTextColor_freeze;
     public Color damageTextColor_curse;
+    public Color damageTextColor_froin;
+    public Color damageTextColor_xp;
+    public Color damageTextColor_truce;
 
     [Header("Settings - Effects (poison, frozen, etc.)")]
     public Color poisonedOverlayColor;
@@ -333,6 +345,9 @@ public class EnemiesManager : MonoBehaviour
     public Color cursedOverlayColor;
     public Color vampireOverlayColor;
     public Color knockbackOverlayColor;
+    public Color froinOverlayColor;
+    public Color xpOverlayColor;
+    public Color truceOverlayColor;
     public float delayBetweenPoisonDamage = 0.6f;
 
     [Header("Settings - Movement")]
@@ -551,7 +566,7 @@ public class EnemiesManager : MonoBehaviour
         int result = 0;
         if (!formula.Contains('+') && !formula.Contains('-') && !formula.Contains('*') && !formula.Contains('/'))
         {
-            // formula doesn't contain any operation symbol, so it's either a number of the keyord "chapter"
+            // formula doesn't contain any operation symbol, so it's either a number or the keyword "chapter"
             if (formula.Equals("chapter"))
             {
                 result = chapterCount;
@@ -613,12 +628,22 @@ public class EnemiesManager : MonoBehaviour
                 return result;
             }
         }
+
         return result;
+    }
+
+    private static int ModifyFormula(int tier)
+    {
+        int modifiedTier = tier + RunModifierManager.instance.bugTierModifier;
+
+        return modifiedTier;
     }
 
     private int GetTierFromFormulaAndChapterCount(string tierFormula, int chapterCount)
     {
         int formulaValue = GetFormulaValue(tierFormula, chapterCount);
+        formulaValue = Mathf.Clamp(formulaValue, 1, 5);
+        formulaValue = ModifyFormula(formulaValue);
         return Mathf.Clamp(formulaValue, 1, 5);
     }
 
@@ -641,7 +666,8 @@ public class EnemiesManager : MonoBehaviour
     /// <param name="bountyBugData">EnemyData contains data about the enemy to spawn</param>
     public void TrySpawnBounty(int bountyID, BountyBug bountyBug)
     {
-        if (RunManager.instance.currentChapter != null && RunManager.instance.currentChapter.chapterData != null && !RunManager.instance.IsChapterTimeOver())
+        if ((RunManager.instance.currentChapter != null && RunManager.instance.currentChapter.chapterData != null && !RunManager.instance.IsChapterTimeOver())
+            || (RunManager.instance.IsCurrentRunEndless()))
         {
             if (spawnedBugsWithBountiesIDs != null && !spawnedBugsWithBountiesIDs.Contains(bountyID))
             {
@@ -667,12 +693,8 @@ public class EnemiesManager : MonoBehaviour
 
     public void TrySpawnWave(WaveData currentWave)
     {
-        if (RunManager.instance.currentChapter != null && RunManager.instance.currentChapter.chapterData != null && !RunManager.instance.IsChapterTimeOver())
+        if ((RunManager.instance.IsCurrentRunEndless() || (RunManager.instance.currentChapter != null && RunManager.instance.currentChapter.chapterData != null)) && !RunManager.instance.IsChapterTimeOver())
         {
-            // TODO: remove log
-            string log = $"TrySpawnWave from chapter {RunManager.instance.currentChapter.chapterID}. Current wave is {currentWave.ToString()}";
-            bool showLog = false;
-
             // Here's a table to describe the figurine curse:
             // - Curse -100% =  Spawn halved     =  Spawn cooldown doubled (delay factor = 2) 
             // - Curse 0%    =  Spawn untouched  =  Spawn cooldown untouched (delay factor = 1)
@@ -701,19 +723,19 @@ public class EnemiesManager : MonoBehaviour
                 if (spawn)
                 {
                     // If spawn cooldown is over, then spawn!
-                    log += $"\nSpawning enemy: {enemySpawn}. Last spawn time = {lastSpawnTime}. Delay between spawns = {delayBetweenSpawns}";
-                    showLog = true;
+                    /*log += $"\nSpawning enemy: {enemySpawn}. Last spawn time = {lastSpawnTime}. Delay between spawns = {delayBetweenSpawns}";
+                    showLog = true;*/
 
                     // Get EnemyData & prefab according to relevant difficulty tier
                     int difficultyTier = GetTierFromFormulaAndChapterCount(enemySpawn.tierFormula, RunManager.instance.GetChapterCount());
                     EnemyData enemyData = GetEnemyDataFromTypeAndDifficultyTier(enemySpawn.enemyType, difficultyTier);
                     GameObject enemyPrefab = enemyData.prefab;
 
-                    log += $". enemyPrefab = {enemyPrefab}";
+                    //log += $". enemyPrefab = {enemyPrefab}";
 
                     /// Get spawn pattern info
                     SpawnPattern spawnPattern = enemySpawn.spawnPattern;
-                    log += $". spawnPattern = {spawnPattern}";
+                    //log += $". spawnPattern = {spawnPattern}";
                     // Spawn type
                     SpawnPatternType spawnPatternType = spawnPattern.spawnPatternType; // The type of spawn pattern (random, chunk, shape)
                     // Spawn position settings
@@ -759,7 +781,7 @@ public class EnemiesManager : MonoBehaviour
                     float currentDelay = 0;
                     Vector3 spawnPosition = Vector3.zero;
 
-                    log += $". spawnPatternType = {spawnPatternType}";
+                    //log += $". spawnPatternType = {spawnPatternType}";
                     switch (spawnPatternType)
                     {
                         case SpawnPatternType.CHUNK:
@@ -777,16 +799,16 @@ public class EnemiesManager : MonoBehaviour
                         case SpawnPatternType.SHAPE:
 
                             Vector3 shapePositionRelativeToFrog = Vector3.zero;
-                            log += $". shapePositionRelativeToFrog = {shapePositionRelativeToFrog.ToString("0.00")}";
+                            //log += $". shapePositionRelativeToFrog = {shapePositionRelativeToFrog.ToString("0.00")}";
 
-                            log += $". spawnPatternShape = {spawnPatternShape}";
+                            //log += $". spawnPatternShape = {spawnPatternShape}";
                             if (spawnPatternShape == SpawnShape.STRAIGHT_LINE || spawnPatternShape == SpawnShape.WAVE_LINE || spawnPatternShape == SpawnShape.SPRITE)
                             {
                                 // Lines and sprites can't be centered on frog, they have to spawn further
                                 spawnShapeCenteredOnFrog = false;
                             }
 
-                            log += $". spawnShapeCenteredOnFrog = {spawnShapeCenteredOnFrog}";
+                            //log += $". spawnShapeCenteredOnFrog = {spawnShapeCenteredOnFrog}";
                             if (spawnShapeCenteredOnFrog)
                             {
                                 // Shape is centered on the frog
@@ -794,9 +816,9 @@ public class EnemiesManager : MonoBehaviour
                             else
                             {
                                 // Shape is placed somewhere further around the frog
-                                log += $". spawnOverrideDefaultSpawnPosition = {spawnOverrideDefaultSpawnPosition}";
-                                log += $". spawnPositionAngle = {spawnPositionAngle}";
-                                log += $". spawnPositionSpread = {spawnPositionSpread}";
+                                //log += $". spawnOverrideDefaultSpawnPosition = {spawnOverrideDefaultSpawnPosition}";
+                                //log += $". spawnPositionAngle = {spawnPositionAngle}";
+                                //log += $". spawnPositionSpread = {spawnPositionSpread}";
                                 if (GetSpawnPosition(GameManager.instance.player.transform.position, GameManager.instance.player.GetMoveDirection(), out spawnPosition, overrideDirection: spawnOverrideDefaultSpawnPosition, overridenDirectionAngle: spawnPositionAngle, overridenDirectionSpread: spawnPositionSpread))
                                 {
                                     // Here we got a position, but we'll need to push it a bit further depending on how big is the shape
@@ -816,8 +838,8 @@ public class EnemiesManager : MonoBehaviour
                                     }
                                 }
                             }
-                            log += $". spawnShapeCenteredOnFrog = {spawnShapeCenteredOnFrog}";
-                            log += $". spawnPosition = {spawnPosition.ToString("0.00")}";
+                            //log += $". spawnShapeCenteredOnFrog = {spawnShapeCenteredOnFrog}";
+                            //log += $". spawnPosition = {spawnPosition.ToString("0.00")}";
 
                             // Special case: if bug movement pattern is straight line and if shape is not centered on frog, then we'll force movement direction to keep the shape intact
                             bool forceMovementDirection = false;
@@ -829,7 +851,7 @@ public class EnemiesManager : MonoBehaviour
                             }
 
                             float angleInDegrees;
-                            log += $". spawnPatternShape = {spawnPatternShape}";
+                            //log += $". spawnPatternShape = {spawnPatternShape}";
                             switch (spawnPatternShape)
                             {
                                 case SpawnShape.NONE:
@@ -907,7 +929,7 @@ public class EnemiesManager : MonoBehaviour
                                     break;
                                 case SpawnShape.STRAIGHT_LINE:
 
-                                    log += $". Switch SpawnShape.STRAIGHT_LINE:";
+                                    //log += $". Switch SpawnShape.STRAIGHT_LINE:";
 
                                     // spawnShapeLineAngle == 0 means aligned with vector from frog
                                     float straightLineAngle = Vector3.Angle(Vector3.right, shapePositionRelativeToFrog) + spawnShapeLineAngle;
@@ -1097,10 +1119,11 @@ public class EnemiesManager : MonoBehaviour
                 }
             }
 
+            /*
             if (verbose == VerboseLevel.MAXIMAL && showLog)
             {
                 Debug.Log(log);
-            }
+            }*/
         }
     }
 
@@ -1174,6 +1197,9 @@ public class EnemiesManager : MonoBehaviour
         {
             enemyInstance.RemoveOutline();
         }
+
+        // Remove truce particles.
+        enemyInstance.enemyTruceParticles.Stop();
 
         if (verbose == VerboseLevel.MAXIMAL)
         {
@@ -1415,7 +1441,15 @@ public class EnemiesManager : MonoBehaviour
         enemyInstance.HPMax = (enemyInstance.enemyInfo.enemyData.maxHP * hpMultiplier);
 
         // Game mode HP multiplier
-        enemyInstance.HPMax *= RunManager.instance.gameModeBugHPMultiplier;
+        if (bounty == null)
+        {
+            enemyInstance.HPMax *= RunManager.instance.gameModeBugHPMultiplier;
+        }
+
+        if (RunManager.instance.IsCurrentRunEndless())
+        {
+            enemyInstance.HPMax *= (1 + (RunManager.instance.CurrentRunPlayTime() / 1200)); // double in 20mn
+        }
 
         enemyInstance.damageMultiplier = damageMultiplier;
         enemyInstance.xpMultiplier = xpMultiplier;
@@ -1524,7 +1558,7 @@ public class EnemiesManager : MonoBehaviour
     /// <param name="damage"></param>
     /// <param name="weapon"></param>
     /// <returns></returns>
-    public bool DamageEnemy(int enemyIndex, float damage, Transform weapon, bool applyVampireEffect = false, bool applyFreezeEffect = false, bool applyCurse = false, bool poisonSource = false)
+    public bool DamageEnemy(int enemyIndex, float damage, Transform weapon, bool applyVampireEffect = false, bool applyFreezeEffect = false, bool applyCurse = false, bool poisonSource = false, bool applyFroinEffect = false, bool applyXPEffect = false, bool applyTruceEffect = false)
     {
         EnemyInstance enemy = allActiveEnemiesDico[enemyIndex];
 
@@ -1621,7 +1655,11 @@ public class EnemiesManager : MonoBehaviour
                 damageTMPScript.color = damageTextColor_huge;
             }
 
-            if (applyVampireEffect)
+            if (applyTruceEffect)
+            {
+                damageTMPScript.color = damageTextColor_truce;
+            }
+            else if (applyVampireEffect)
             {
                 damageTMPScript.color = damageTextColor_vampire;
             }
@@ -1634,6 +1672,14 @@ public class EnemiesManager : MonoBehaviour
                 damageTMPScript.text = "#";
                 damageAmountStr = "#";
                 damageTMPScript.color = damageTextColor_curse;
+            }
+            else if (applyFroinEffect)
+            {
+                damageTMPScript.color = damageTextColor_froin;
+            }
+            else if (applyXPEffect)
+            {
+                damageTMPScript.color = damageTextColor_xp;
             }
 
             damageTMPScript.fontSize = fontSize;
@@ -1681,7 +1727,15 @@ public class EnemiesManager : MonoBehaviour
         if (enemy.HP < 0.01f)
         {
             // enemy died, let's eat it now
-            SetEnemyDead(enemy, despawnEnemyAndSpawnXP: true);
+            if (weapon != null)
+            {
+                SetEnemyDead(enemy, despawnEnemyAndSpawnXP: true, applyFroinEffect: applyFroinEffect, applyXPEffect: applyXPEffect, weapon.GetComponent<WeaponBehaviour>());
+            }
+            else
+            {
+                SetEnemyDead(enemy, despawnEnemyAndSpawnXP: true, applyFroinEffect: applyFroinEffect, applyXPEffect: applyXPEffect);
+            }
+
             enemyDied = true;
         }
 
@@ -1706,7 +1760,12 @@ public class EnemiesManager : MonoBehaviour
             }
         }
 
-        if (applyVampireEffect)
+        if (applyTruceEffect)
+        {
+            SetOverlayColor(enemy, truceOverlayColor, 0.3f);
+            enemy.enemyTruceParticles.Play();
+        }
+        else if (applyVampireEffect)
         {
             SetOverlayColor(enemy, vampireOverlayColor, 0.3f);
             enemy.enemyVampireParticles.Play();
@@ -1739,10 +1798,10 @@ public class EnemiesManager : MonoBehaviour
     }
 
     // Return true if enemy dieded
-    public bool DamageEnemy(string enemyGoName, float damage, Transform weapon, bool applyVampireEffect = false, bool applyFreezeEffect = false, bool applyCurse = false, bool poisonSource = false)
+    public bool DamageEnemy(string enemyGoName, float damage, Transform weapon, bool applyVampireEffect = false, bool applyFreezeEffect = false, bool applyCurse = false, bool poisonSource = false, bool applyFroinEffect = false, bool applyXPEffect = false, bool applyTruceEffect = false)
     {
         int index = int.Parse(enemyGoName);
-        return DamageEnemy(index, damage, weapon, applyVampireEffect, applyFreezeEffect, applyCurse, poisonSource);
+        return DamageEnemy(index, damage, weapon, applyVampireEffect, applyFreezeEffect, applyCurse, poisonSource, applyFroinEffect, applyXPEffect, applyTruceEffect);
     }
 
     public void ClearAllDamageTexts()
@@ -1920,12 +1979,15 @@ public class EnemiesManager : MonoBehaviour
                             // Special case for random enemies: they start following the frog if it goes too close
                             if (enableAggroForRandomMovementBugs && enemy.movePattern.movePatternType == EnemyMovePatternType.DIRECTIONLESS)
                             {
-                                if (distanceWithFrog <= aggroDistanceFromRandomMovementBugs)
+                                if (!enemy.movePattern.forceDirectionless)
                                 {
-                                    // Change move pattern from DIRECTIONLESS to FOLLOW_PLAYER
-                                    enemy.movePattern = new EnemyMovePattern(enemy.movePattern);
-                                    enemy.movePattern.movePatternType = EnemyMovePatternType.FOLLOW_PLAYER;
-                                    enemy.movePattern.speedFactor *= 1.5f;
+                                    if (distanceWithFrog <= aggroDistanceFromRandomMovementBugs)
+                                    {
+                                        // Change move pattern from DIRECTIONLESS to FOLLOW_PLAYER
+                                        enemy.movePattern = new EnemyMovePattern(enemy.movePattern);
+                                        enemy.movePattern.movePatternType = EnemyMovePatternType.FOLLOW_PLAYER;
+                                        enemy.movePattern.speedFactor *= 1.5f;
+                                    }
                                 }
                             }
 
@@ -2153,11 +2215,53 @@ public class EnemiesManager : MonoBehaviour
     public void ApplyFreezeEffect(EnemyInstance enemy, float duration)
     {
         // SPECIAL CASE: CURRENT PLAYED CHAPTER MAY HAVE A FREEZE DURATION MULTIPLIER
-        float realDuration = duration * RunManager.instance.currentChapter.chapterData.freezeDurationMultiplier;
+        float realDuration = duration;
+        if (RunManager.instance.currentChapter != null && RunManager.instance.currentChapter.chapterData != null)
+        {
+            realDuration = duration * RunManager.instance.currentChapter.chapterData.freezeDurationMultiplier;
+        }
 
         enemy.freezeRemainingTime = realDuration;
         SetOverlayColor(enemy, frozenOverlayColor, 0.3f);
         UpdateStatusParticles(enemy);
+    }
+
+    public void ApplyFroinEffect(string enemyGoName, float duration)
+    {
+        int enemyIndex = int.Parse(enemyGoName);
+        if (allActiveEnemiesDico.ContainsKey(enemyIndex))
+        {
+            EnemyInstance enemy = allActiveEnemiesDico[enemyIndex];
+            ApplyFroinEffect(enemy, duration);
+        }
+    }
+
+    public void ApplyFroinEffect(EnemyInstance enemy, float duration)
+    {
+        SetOverlayColor(enemy, froinOverlayColor, 0.3f);
+        enemy.enemyFroinParticles.Play();
+
+        // Spawn 1 froin.
+        CollectiblesManager.instance.SpawnCollectible(enemy.enemyTransform.position, CollectibleType.FROINS, bonusValue: 1, pushAwayForce: 1);
+    }
+
+    public void ApplyXPEffect(string enemyGoName, float duration)
+    {
+        int enemyIndex = int.Parse(enemyGoName);
+        if (allActiveEnemiesDico.ContainsKey(enemyIndex))
+        {
+            EnemyInstance enemy = allActiveEnemiesDico[enemyIndex];
+            ApplyXPEffect(enemy, duration);
+        }
+    }
+
+    public void ApplyXPEffect(EnemyInstance enemy, float duration)
+    {
+        SetOverlayColor(enemy, xpOverlayColor, 0.3f);
+        enemy.enemyXPParticles.Play();
+
+        // Spawn 5 XP.
+        CollectiblesManager.instance.SpawnCollectible(enemy.enemyTransform.position, CollectibleType.XP_BONUS, 5, 1);
     }
 
     public void ApplyGlobalFreezeEffect()
@@ -2241,6 +2345,26 @@ public class EnemiesManager : MonoBehaviour
     {
         enemy.curseRemainingTime = duration;
         SetOverlayColor(enemy, cursedOverlayColor, 0.3f);
+        UpdateStatusParticles(enemy);
+    }
+
+    public void ApplyTruceEffect(string enemyGoName)
+    {
+        int enemyIndex = int.Parse(enemyGoName);
+        if (allActiveEnemiesDico.ContainsKey(enemyIndex))
+        {
+            EnemyInstance enemy = allActiveEnemiesDico[enemyIndex];
+            ApplyTruceEffect(enemy);
+        }
+    }
+
+    public void ApplyTruceEffect(EnemyInstance enemy)
+    {
+        if (enemy.movePattern.movePatternType != EnemyMovePatternType.NO_MOVEMENT)
+        {
+            enemy.movePattern = new EnemyMovePattern(EnemyMovePatternType.DIRECTIONLESS, 0.8f, forceDirectionless: true);
+        }
+        SetOverlayColor(enemy, truceOverlayColor, 0.5f);
         UpdateStatusParticles(enemy);
     }
 
@@ -2391,7 +2515,17 @@ public class EnemiesManager : MonoBehaviour
         }
 
         // Game mode speed multiplier
-        actualSpeed *= RunManager.instance.gameModeBugSpeedMultiplier;
+        if (enemy.bountyBug == null)
+        {
+            actualSpeed *= RunManager.instance.gameModeBugSpeedMultiplier;
+        }
+
+        if (RunManager.instance.IsCurrentRunEndless())
+        {
+            float endlessSpeedMultiplier = (1 + (RunManager.instance.CurrentRunPlayTime() / 2400)); // double in 40mn
+            endlessSpeedMultiplier = Mathf.Clamp(endlessSpeedMultiplier, 1, 2); // not more than *2
+            actualSpeed *= endlessSpeedMultiplier;
+        }
 
         float maximumSpeed = 8;
         bool clampToMaxSpeed = true;
@@ -2494,7 +2628,7 @@ public class EnemiesManager : MonoBehaviour
         }
     }
 
-    public void SetEnemyDead(EnemyInstance enemyInstance, bool despawnEnemyAndSpawnXP = false)
+    public void SetEnemyDead(EnemyInstance enemyInstance, bool despawnEnemyAndSpawnXP = false, bool applyFroinEffect = false, bool applyXPEffect = false, WeaponBehaviour tongue = null)
     {
         if (enemyInstance.enemyInfo != null)
         {
@@ -2511,6 +2645,7 @@ public class EnemiesManager : MonoBehaviour
         // Remove visual effect on the enemy
         //enemyInstance.RemoveOutline();
         enemyInstance.RemoveOverlay();
+        enemyInstance.enemyTruceParticles.Stop();
 
         // Spawn rewards for bounties
         if (enemyInstance.bountyBug != null)
@@ -2593,43 +2728,69 @@ public class EnemiesManager : MonoBehaviour
             RunManager.instance.IncreaseKillCount(1);
 
             // Spawn XP
-            Vector3 xpSpawnPosition = enemyInstance.enemyTransform.position - 0.1f * Vector3.up;
-            float XPEarned = enemyInstance.enemyInfo.enemyData.xPBonus;
-            float RealXPEarner = XPEarned * enemyInstance.xpMultiplier;
-
-            float xpCounter = RealXPEarner;
-            Vector2 randomPointInCircle = Vector2.zero;
-            do
+            if (!applyFroinEffect) // If the froin effect is active, no XP will spawn.
             {
-                float xpSpawn = Mathf.Min(xpCounter, 100);
-                xpCounter -= xpSpawn;
-                Vector3 randomizedSpawnPosition = xpSpawnPosition + randomPointInCircle.x * Vector3.right + randomPointInCircle.y * Vector3.up;
-                CollectiblesManager.instance.SpawnCollectible(randomizedSpawnPosition, CollectibleType.XP_BONUS, xpSpawn);
-                randomPointInCircle = 0.5f * Random.insideUnitCircle;
-            } while (xpCounter > 0);
+                Vector3 xpSpawnPosition = enemyInstance.enemyTransform.position - 0.1f * Vector3.up;
+                float XPEarned = enemyInstance.enemyInfo.enemyData.xPBonus;
+                float RealXPEarned = XPEarned * enemyInstance.xpMultiplier;
+
+                if (RunManager.instance.IsCurrentRunEndless())
+                {
+                    RealXPEarned *= (1 + (RunManager.instance.CurrentRunPlayTime() / 600)); // XP double every 10mn
+                }
+
+                if (applyXPEffect)
+                {
+                    RealXPEarned *= (1 + tongue.xpEffect);
+                    if (RealXPEarned < 40)
+                    {
+                        RealXPEarned = 40;
+                    }
+                }
+
+
+                float xpCounter = RealXPEarned;
+                Vector2 randomPointInCircle = Vector2.zero;
+                do
+                {
+                    float xpSpawn = Mathf.Min(xpCounter, 100);
+                    xpCounter -= xpSpawn;
+                    Vector3 randomizedSpawnPosition = xpSpawnPosition + randomPointInCircle.x * Vector3.right + randomPointInCircle.y * Vector3.up;
+                    CollectiblesManager.instance.SpawnCollectible(randomizedSpawnPosition, CollectibleType.XP_BONUS, xpSpawn);
+                    randomPointInCircle = 0.5f * Random.insideUnitCircle;
+                } while (xpCounter > 0);
+            }
 
             // Spawn Froins (a chance to get froins when killing a bug)
-            float probabilityToSpawn1SmolFroin = DataManager.instance.baseCurrencyProbabilitySpawnFromBugs * (1 + GameManager.instance.player.GetCurrencyBoost()); // worth 1 Froin
+            if (!applyXPEffect) // If the XP effect is active, no froins will spawn.
+            {
+                float probabilityToSpawn1SmolFroin = DataManager.instance.baseCurrencyProbabilitySpawnFromBugs * (1 + GameManager.instance.player.GetCurrencyBoost()); // worth 1 Froin
 
-            // Game mode froins multiplier
-            probabilityToSpawn1SmolFroin *= RunManager.instance.gameModeFroinsMultiplier;
+                // Game mode froins multiplier
+                probabilityToSpawn1SmolFroin *= RunManager.instance.gameModeFroinsMultiplier;
 
-            float probabilityToSpawn1BigFroin = probabilityToSpawn1SmolFroin / 10; // worth 5 Froins
-            float spawnFroinsRoll = Random.Range(0, 1f);
-            float valueOfFroinSpawned = 0;
-            if (spawnFroinsRoll <= probabilityToSpawn1BigFroin)
-            {
-                valueOfFroinSpawned = 5;
-            }
-            else if (spawnFroinsRoll <= probabilityToSpawn1SmolFroin)
-            {
-                valueOfFroinSpawned = 1;
-            }
-            if (valueOfFroinSpawned > 0)
-            {
-                // Spawn froin
-                Vector3 froinsSpawnPosition = enemyInstance.enemyTransform.position;
-                CollectiblesManager.instance.SpawnCollectible(froinsSpawnPosition, CollectibleType.FROINS, bonusValue: valueOfFroinSpawned, pushAwayForce: 1);
+                float probabilityToSpawn1BigFroin = probabilityToSpawn1SmolFroin / 10; // worth 5 Froins
+                float spawnFroinsRoll = Random.Range(0, 1f);
+                float valueOfFroinSpawned = 0;
+                if (applyFroinEffect) // If a bug was eaten by the froin tongue it always drops more froins.
+                {
+                    valueOfFroinSpawned = tongue.froinEffect;
+                }
+                else if (spawnFroinsRoll <= probabilityToSpawn1BigFroin)
+                {
+                    valueOfFroinSpawned = 5;
+                }
+                else if (spawnFroinsRoll <= probabilityToSpawn1SmolFroin)
+                {
+                    valueOfFroinSpawned = 1;
+                }
+
+                if (valueOfFroinSpawned > 0)
+                {
+                    // Spawn froin
+                    Vector3 froinsSpawnPosition = enemyInstance.enemyTransform.position;
+                    CollectiblesManager.instance.SpawnCollectible(froinsSpawnPosition, CollectibleType.FROINS, bonusValue: valueOfFroinSpawned, pushAwayForce: 1);
+                }
             }
 
             PutEnemyInThePool(enemyInstance);

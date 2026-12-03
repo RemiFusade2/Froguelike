@@ -29,6 +29,12 @@ public class PauseScreen : MonoBehaviour
     [Header("Tab buttons")]
     public Button runInfoButton;
     public Button chapterInfoButton;
+    [Header("Frogifiers")]
+    public GameObject modifiersGO;
+    public List<GameObject> modifierIcons;
+    public List<GameObject> modifierFrames;
+    public float extraHeightInTopOfModifierPanel;
+    public float extraHeightInBottomOfModifierPanel;
 
     public void UpdatePauseScreen()
     {
@@ -39,20 +45,27 @@ public class PauseScreen : MonoBehaviour
         try
         {
             string text = "";
-            // Previous chapters.
-            for (int chapterIndex = 0; chapterIndex < runManager.GetChapterCount() - 1; chapterIndex++)
+            if (runManager.IsCurrentRunEndless())
             {
-                text += "Chapter " + (chapterIndex + 1) + " - " + runManager.completedChaptersList[chapterIndex].chapterData.chapterTitle + "\n";
+                chapterText.SetText("Chapter 1 - Endless");
             }
-
-            if (!ChapterManager.instance.chapterChoiceIsVisible)
+            else
             {
-                // Current chapter, if we're not in the process of selecting it.
-                text += "Chapter " + runManager.GetChapterCount().ToString() + " - " + runManager.currentChapter.chapterData.chapterTitle;
-            }
+                // Previous chapters.
+                for (int chapterIndex = 0; chapterIndex < runManager.GetChapterCount() - 1; chapterIndex++)
+                {
+                    text += "Chapter " + (chapterIndex + 1) + " - " + runManager.completedChaptersList[chapterIndex].chapterData.chapterTitle + "\n";
+                }
 
-            // Update and display list.
-            chapterText.SetText(text);
+                if (!ChapterManager.instance.chapterChoiceIsVisible)
+                {
+                    // Current chapter, if we're not in the process of selecting it.
+                    text += "Chapter " + runManager.GetChapterCount().ToString() + " - " + runManager.currentChapter.chapterData.chapterTitle;
+                }
+
+                // Update and display list.
+                chapterText.SetText(text);
+            }
         }
         catch (Exception e)
         {
@@ -78,6 +91,60 @@ public class PauseScreen : MonoBehaviour
         catch (Exception e)
         {
             Debug.LogError($"Exception in UpdatePauseScreen() - updating extra lives count: {e.Message}");
+        }
+
+        // Display modifiers.
+        string lastPlayedGameModes = GameManager.instance.GetRetryRunInfoGameModes();
+        string lastPlayedHat = GameManager.instance.GetRetryRunInfoHatName();
+
+        if (lastPlayedGameModes != "NONE" || lastPlayedHat != "NONE")
+        {
+            modifiersGO.SetActive(true);
+            int slotIndex = 0;
+
+            // Show icons.
+            foreach (GameModeInfo gameModeInfo in DataManager.instance.gameModeInfo)
+            {
+                if ((Enum.Parse<GameMode>(lastPlayedGameModes) & gameModeInfo.gameMode) == gameModeInfo.gameMode)
+                {
+                    modifierIcons[slotIndex].SetActive(true);
+                    modifierIcons[slotIndex].GetComponent<Image>().sprite = gameModeInfo.modeIcon;
+                    modifierFrames[slotIndex].SetActive(true);
+                    slotIndex++;
+                }
+            }
+
+            if (GameManager.instance.GetCurrentSetHatName() != "NONE")
+            {
+                modifierIcons[slotIndex].SetActive(true);
+                modifierIcons[slotIndex].GetComponent<Image>().sprite = DataManager.instance.hatInfoList.Find(x => x.hatType == DataManager.instance.GetTypeOfHatFromString(GameManager.instance.GetCurrentSetHatName())).hatIcon;
+                modifierFrames[slotIndex].SetActive(true);
+                slotIndex++;
+            }
+
+            // Set size of modifiersGO.
+            while (slotIndex % 3 == 1 || slotIndex % 3 == 2)
+            {
+                modifierIcons[slotIndex].SetActive(true);
+                modifierIcons[slotIndex].GetComponent<Image>().sprite = null;
+                modifierFrames[slotIndex].SetActive(true);
+                slotIndex++;
+            }
+
+            Vector2 newPanelSize = new Vector2(modifiersGO.GetComponent<RectTransform>().sizeDelta.x, extraHeightInTopOfModifierPanel + 20 * (slotIndex / 3) + extraHeightInBottomOfModifierPanel);
+            modifiersGO.GetComponent<RectTransform>().sizeDelta = newPanelSize;
+
+            while (slotIndex < modifierIcons.Count)
+            {
+                modifierIcons[slotIndex].SetActive(false);
+                modifierIcons[slotIndex].GetComponent<Image>().sprite = null;
+                modifierFrames[slotIndex].SetActive(false);
+                slotIndex++;
+            }
+        }
+        else
+        {
+            modifiersGO.SetActive(false);
         }
 
         ShowRunInfoPanel();

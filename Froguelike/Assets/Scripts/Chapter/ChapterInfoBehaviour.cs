@@ -19,6 +19,9 @@ public class ChapterInfoBehaviour : MonoBehaviour
     public GameObject starParent;
     public GameObject obstaclesParent;
     public GameObject bugTypeParent;
+    public GameObject bountyCountParent;
+    public TextMeshProUGUI bountyCountText;
+    public string bountyCountPrefix;
     public TextMeshProUGUI chaptersInStoryText;
     public TextMeshProUGUI extraChaptersInStoryText;
     public GameObject toadsMessage;
@@ -347,11 +350,25 @@ public class ChapterInfoBehaviour : MonoBehaviour
         DisplayStars(chapterInfo, starParent);
         DisplayObstaclesInfo(chapterInfo, obstaclesParent, useQuestionmarks);
         DisplayBugTypes(chapterInfo, bugTypeParent, useQuestionmarks);
+        DisplayBountyCount(chapterInfo, useQuestionmarks);
 
         bool materialsSetUp = DisplayFixedCollectibles(chapterInfo, fixedCollectiblesParent, setUpMaterials, useQuestionmarks);
         DisplayCollectiblesAndPowerUps(chapterInfo, powerUpsParent, useQuestionmarks);
 
         return materialsSetUp;
+    }
+
+    private void DisplayBountyCount(Chapter chapterInfo, bool useQuestionmarks)
+    {
+        if (useQuestionmarks)
+        {
+            bountyCountParent.SetActive(false);
+        }
+        else
+        {
+            bountyCountParent.SetActive(true);
+            bountyCountText.SetText(bountyCountPrefix + chapterInfo.chapterData.bountyBugs.Count);
+        }
     }
 
     private void DisplayBugTypes(Chapter chapterInfo, GameObject bugTypeParent, bool useQuestionmarks)

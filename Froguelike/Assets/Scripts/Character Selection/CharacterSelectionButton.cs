@@ -114,7 +114,14 @@ public class CharacterSelectionButton : MonoBehaviour, ISelectHandler, IPointerE
                     Achievement ach = AchievementManager.instance.GetAchievementThatUnlocksCharacter(character.characterData.characterID);
                     if (ach != null)
                     {
-                        characterDescriptionText.text = $"How to unlock:\n{ach.GetAchievementDescription().Replace("\\n", "\n")}";
+                        if (character.characterID == "MINIFROG")
+                        {
+                            characterDescriptionText.text = "How to unlock: Fruse Froggy Grail and Figurine with another item";
+                        }
+                        else
+                        {
+                            characterDescriptionText.text = $"How to unlock:\n{ach.GetAchievementDescription().Replace("\\n", "\n")}";
+                        }
                     }
                     else
                     {

@@ -378,6 +378,9 @@ public class AchievementManager : MonoBehaviour
                                 case AchievementConditionSpecialKey.START_10_CHAPTERS:
                                     conditionsAreMet &= (ChapterManager.instance.GetStartedChaptersCount() >= 10);
                                     break;
+                                case AchievementConditionSpecialKey.GET_FIRST_ETERNAL:
+                                    conditionsAreMet &= (CharacterManager.instance.AreAnyEternalsGained());
+                                    break;
                                 default:
                                     conditionsAreMet = false;
                                     break;
@@ -425,6 +428,7 @@ public class AchievementManager : MonoBehaviour
         List<Chapter> completedChapters = RunManager.instance.completedChaptersList;
         FrogCharacterController player = GameManager.instance.player;
         GameMode playedGameMode = RunManager.instance.playedGameModes;
+        List<HatType> hatsFoundInPlayedChapters = CollectiblesManager.instance.GetFoundHats();
 
         List<Achievement> metaAchievements = new List<Achievement>(); // achievements that depend on other achievements
 
@@ -470,7 +474,40 @@ public class AchievementManager : MonoBehaviour
                             break;
                         case AchievementConditionType.GAME_MODE:
                             GameMode requiredGameMode = condition.gameModes;
-                            if ((playedGameMode & requiredGameMode) != requiredGameMode)
+                            if (requiredGameMode == GameMode.HARDER)
+                            {
+                                if (playedGameMode != GameMode.HARDER && playedGameMode != (GameMode.HARD | GameMode.HARDER))
+                                {
+                                    conditionsAreMet &= false;
+                                }
+                            }
+                            else if (requiredGameMode == GameMode.HARDEST)
+                            {
+                                if (playedGameMode != GameMode.HARDEST && playedGameMode != (GameMode.HARD | GameMode.HARDEST) && playedGameMode != (GameMode.HARDER | GameMode.HARDEST) && playedGameMode != (GameMode.HARD | GameMode.HARDER | GameMode.HARDEST))
+                                {
+                                    conditionsAreMet &= false;
+                                }
+                            }
+                            else if ((playedGameMode & requiredGameMode) != requiredGameMode)
+                            {
+                                conditionsAreMet &= false;
+                            }
+                            break;
+                        case AchievementConditionType.FIND_HAT:
+                            if (hatsFoundInPlayedChapters.Count > 0)
+                            {
+                                bool hatIsFound = false;
+                                foreach (HatType hatType in hatsFoundInPlayedChapters)
+                                {
+                                    if (hatType == condition.hatType)
+                                    {
+                                        hatIsFound = true;
+                                    }
+                                }
+
+                                conditionsAreMet &= hatIsFound;
+                            }
+                            else
                             {
                                 conditionsAreMet &= false;
                             }
@@ -535,6 +572,9 @@ public class AchievementManager : MonoBehaviour
                                     break;
                                 case AchievementConditionSpecialKey.START_10_CHAPTERS:
                                     conditionsAreMet &= (ChapterManager.instance.GetStartedChaptersCount() >= 10);
+                                    break;
+                                case AchievementConditionSpecialKey.GET_FIRST_ETERNAL:
+                                    conditionsAreMet &= (CharacterManager.instance.AreAnyEternalsGained());
                                     break;
                             }
                             break;
@@ -666,9 +706,10 @@ public class AchievementManager : MonoBehaviour
                 unlockLog = $"Restock shop item {reward.shopItem.itemName}";
                 break;
             case AchievementRewardType.GAME_MODE:
-                CharacterManager.instance.UnlockGameMode(reward.gameMode);
+                RunModifierManager.instance.UnlockGameMode(reward.gameMode);
                 unlockLog = $"Unlock game mode {reward.gameMode.ToString()}";
                 break;
+            // Hats on the frogifier screen are unlocked automatically after found. 
         }
         if (verbose == VerboseLevel.MAXIMAL)
         {
@@ -697,7 +738,7 @@ public class AchievementManager : MonoBehaviour
         bool achievementConditionsCanBeFulfilled = true;
         foreach (AchievementCondition achievementCondition in achievement.achievementData.conditionsList)
         {
-            if (achievementCondition.conditionType == AchievementConditionType.GAME_MODE && !CharacterManager.instance.IsGameModeUnlocked(achievementCondition.gameModes))
+            if (achievementCondition.conditionType == AchievementConditionType.GAME_MODE && !RunModifierManager.instance.IsGameModeUnlocked(achievementCondition.gameModes))
             {
                 // The achievement requires to play a game mode that has not been unlocked yet
                 achievementConditionsCanBeFulfilled = false;
@@ -862,6 +903,34 @@ public class AchievementManager : MonoBehaviour
         achievementsScrollbar.SetCursorCentered(entryCount <= 11);
     }
 
+    public List<HatType> GetAchievedHatTypes()
+    {
+        List<HatType> unlockedHats = new List<HatType>();
+
+        foreach (Achievement achievement in achievementsData.achievementsList)
+        {
+            if (achievement.unlocked)
+            {
+                foreach (AchievementCondition condition in achievement.achievementData.conditionsList)
+                {
+                    switch (condition.conditionType)
+                    {
+                        case AchievementConditionType.FIND_HAT:
+                            if (!unlockedHats.Contains(condition.hatType))
+                            {
+                                unlockedHats.Add(condition.hatType);
+                            }
+                            break;
+                        default:
+                            break;
+                    }
+                }
+            }
+        }
+
+        return unlockedHats;
+    }
+
     public bool IsChapterPartOfALockedAchievement(Chapter chapter)
     {
         bool achievementFound = false;
@@ -991,11 +1060,6 @@ public class AchievementManager : MonoBehaviour
             }
             if (playableFrog != null && playableFrog.unlocked)
             {
-                playableFrog.characterStatsIncrements = new StatsWrapper();
-                /*if (playableFrog.characterStatsIncrements == null)
-                {
-                    playableFrog.characterStatsIncrements = new StatsWrapper();
-                }*/
                 if (!playableFrog.storyCompleted)
                 {
                     GameManager.instance.UnlockFeature(achievement.achievementData.reward.featureID); // Add story stat increment

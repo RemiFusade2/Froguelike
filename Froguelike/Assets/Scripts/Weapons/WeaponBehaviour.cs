@@ -10,7 +10,11 @@ public enum LineShape
     TRIANGLE_LINE,
     SQUARE_LINE,
     LOOPS_LINE,
-    SPIRAL_LINE
+    SPIRAL_LINE,
+    STAR_LINE,
+    SPIRAL_SINUSOID,
+    SPIRAL_TRIANGLE,
+    SPIRAL_LOOPS
 }
 
 public class WeaponBehaviour : MonoBehaviour
@@ -44,6 +48,8 @@ public class WeaponBehaviour : MonoBehaviour
     [Space]
     public bool freezeEffect;
     public float curseChance;
+    public float froinEffect;
+    public float xpEffect;
 
     [Header("Collision Layer")]
     public LayerMask foodLayer;
@@ -105,7 +111,7 @@ public class WeaponBehaviour : MonoBehaviour
         TongueLineRendererBehaviour tongueLineScript = this.GetComponent<TongueLineRendererBehaviour>();
         if (tongueLineScript != null)
         {
-            tongueLineScript.SetLineRenderersWidth(actualWidth, outlineWeight, 1, tongueType != TongueType.CAT);
+            tongueLineScript.SetLineRenderersWidth(actualWidth, outlineWeight, 1, (tongueType != TongueType.CAT && tongueType != TongueType.TONGUEZILLA));
         }
     }
 
@@ -130,7 +136,7 @@ public class WeaponBehaviour : MonoBehaviour
     private void SetTongueDirection(Vector2 direction)
     {
         float angle = -Vector2.SignedAngle(direction.normalized, Vector2.right);
-        if (tongueType != TongueType.ROTATING)
+        if (tongueType != TongueType.ROTATING && tongueType != TongueType.POISONTATING && tongueType != TongueType.FREEZETATING && tongueType != TongueType.VAMPITATING)
         {
             this.transform.rotation = Quaternion.identity;
         }
@@ -143,6 +149,41 @@ public class WeaponBehaviour : MonoBehaviour
     public void SetTonguePosition(Transform weaponStartPosition)
     {
         this.transform.position = weaponStartPosition.position;
+    }
+
+    private Vector3 GetRandomEdgeTongueStartPosition(Vector3 localTargetPosition)
+    {
+        // Check what part of the screen the target is on.
+        Vector3 spawnPosition = Vector3.zero;
+        Vector3[] possibleStartPositions = new Vector3[] { 
+            new Vector3(-22, Random.Range(-9f, 9f)), // -x, left    0
+            new Vector3(22, Random.Range(-9f, 9f)), // +x, right    1
+            new Vector3(Random.Range(-18f, 18f), -22), // -y, down  2
+            new Vector3(Random.Range(-18f, 18f), 22) }; // +y, up   3
+
+        if (Mathf.Abs(localTargetPosition.x) / 2 > Mathf.Abs(localTargetPosition.y)) // Left or right.
+        {
+            if (localTargetPosition.x < 0)
+            {
+                spawnPosition = possibleStartPositions[0]; // Left.
+            }
+            else
+            {
+                spawnPosition = possibleStartPositions[1]; // Right.
+            }
+        }
+        else // Up or down.
+        {
+            if (localTargetPosition.y < 0)
+            {
+                spawnPosition = possibleStartPositions[2]; // Down.
+            }
+            else
+            {
+                spawnPosition = possibleStartPositions[3]; // Up.
+            }
+        }
+        return spawnPosition;
     }
 
     public void ResetTongue()
@@ -161,17 +202,29 @@ public class WeaponBehaviour : MonoBehaviour
 
         switch (tongueType)
         {
+            case TongueType.TRUCE:
+                SetTongueColor(DataManager.instance.GetColorForTongueEffect(TongueEffect.TRUCE));
+                break;
             case TongueType.VAMPIRE:
+            case TongueType.VAMPITATING:
                 SetTongueColor(DataManager.instance.GetColorForTongueEffect(TongueEffect.VAMPIRE));
                 break;
             case TongueType.POISON:
+            case TongueType.POISONTATING:
                 SetTongueColor(DataManager.instance.GetColorForTongueEffect(TongueEffect.POISON));
                 break;
             case TongueType.FREEZE:
+            case TongueType.FREEZETATING:
                 SetTongueColor(DataManager.instance.GetColorForTongueEffect(TongueEffect.FREEZE));
                 break;
             case TongueType.CURSED:
                 SetTongueColor(DataManager.instance.GetColorForTongueEffect(TongueEffect.CURSE));
+                break;
+            case TongueType.FROIN:
+                SetTongueColor(DataManager.instance.GetColorForTongueEffect(TongueEffect.FROIN));
+                break;
+            case TongueType.XP:
+                SetTongueColor(DataManager.instance.GetColorForTongueEffect(TongueEffect.XP));
                 break;
             default:
                 SetTongueColor(DataManager.instance.GetColorForTongueEffect(TongueEffect.NONE));
@@ -202,6 +255,8 @@ public class WeaponBehaviour : MonoBehaviour
         poisonDamage = (float)tongueBaseStats.GetStatValue(TongueStat.POISON_DAMAGE).value;
         freezeEffect = (float)tongueBaseStats.GetStatValue(TongueStat.FREEZE_EFFECT).value > 0;
         curseChance = (float)tongueBaseStats.GetStatValue(TongueStat.CURSE_EFFECT).value;
+        froinEffect = (float)tongueBaseStats.GetStatValue(TongueStat.FROIN_EFFECT).value;
+        xpEffect = (float)tongueBaseStats.GetStatValue(TongueStat.XP_EFFECT).value;
 
         SetTongueWidth((float)tongueBaseStats.GetStatValue(TongueStat.SIZE).value);
 
@@ -218,7 +273,6 @@ public class WeaponBehaviour : MonoBehaviour
 
         this.GetComponent<TongueLineRendererBehaviour>().SetCurves(tongueData.frogMovementWeightOnTongue, tongueData.targetMovementWeightOnTongue);
         
-
         attackSpeed = (float)tongueData.weaponBaseStats.GetStatValue(TongueStat.SPEED).value;
         cooldown = (float)tongueData.weaponBaseStats.GetStatValue(TongueStat.COOLDOWN).value;
         damage = (float)tongueData.weaponBaseStats.GetStatValue(TongueStat.DAMAGE).value;
@@ -231,6 +285,8 @@ public class WeaponBehaviour : MonoBehaviour
         poisonDamage = (float)tongueData.weaponBaseStats.GetStatValue(TongueStat.POISON_DAMAGE).value;
         freezeEffect = (float)tongueData.weaponBaseStats.GetStatValue(TongueStat.FREEZE_EFFECT).value > 0;
         curseChance = (float)tongueData.weaponBaseStats.GetStatValue(TongueStat.CURSE_EFFECT).value;
+        froinEffect = (float)tongueData.weaponBaseStats.GetStatValue(TongueStat.FROIN_EFFECT).value;
+        xpEffect = (float)tongueData.weaponBaseStats.GetStatValue(TongueStat.XP_EFFECT).value;
 
         SetTongueWidth((float)tongueData.weaponBaseStats.GetStatValue(TongueStat.SIZE).value);
 
@@ -279,9 +335,27 @@ public class WeaponBehaviour : MonoBehaviour
 
         ResetTongue();
 
-        if (tongueType == TongueType.ROTATING)
+        if (tongueType == TongueType.ROTATING || tongueType == TongueType.POISONTATING || tongueType == TongueType.FREEZETATING || tongueType == TongueType.VAMPITATING)
         {
-            preventAttack = true; // so this new tongue will not attack before the previous one stops it attack first
+            foreach (GameObject otherTongue in otherWeaponsOfTheSameType)
+            {
+                WeaponBehaviour otherTongueBehaviour = otherTongue.GetComponent<WeaponBehaviour>();
+                if (otherTongueBehaviour.isTongueGoingOut) // The old tongues are going out, cancel that. They will all go out after the cooldown together with the new tongue.
+                {
+                    otherTongueBehaviour.isTongueGoingOut = false;
+                }
+                else if (otherTongueBehaviour.preventAttack) // The old tongues are on their way in, wait for them. They will all go out after the cooldown together with the new tongue.
+                {
+                    preventAttack = true;
+                }
+                else // The other tongues are in, make all the old ones go out together right away.
+                {
+                    lastAttackTime = otherTongueBehaviour.lastAttackTime;
+                    otherTongueBehaviour.TryAttack(0f);
+                }
+            }
+
+            TryAttack(0f); // This will make the new tongue go out right away, but it will only work when all the old tongues where in.
         }
     }
 
@@ -302,7 +376,10 @@ public class WeaponBehaviour : MonoBehaviour
 
         // Width
         float newTongueWidth = tongueWidth * (1 + (float)weaponItemLevel.weaponStatUpgrades.GetStatValue(TongueStat.SIZE).value);
-        SetTongueWidth(newTongueWidth);
+        if (tongueWidth != newTongueWidth)
+        {
+            SetTongueWidth(newTongueWidth);
+        }
 
         // Special attack: Vampire
         if (healthAbsorbRatio == 0)
@@ -401,6 +478,84 @@ public class WeaponBehaviour : MonoBehaviour
         return enemy;
     }
 
+    private GameObject GetNearestBugAverage()
+    {
+        GameObject bug = null;
+        Vector2 tongueOriginPosition = this.transform.position;
+        float radius = 5;
+        Collider2D[] allColliders = Physics2D.OverlapCircleAll(tongueOriginPosition, radius, foodLayer);
+
+        // Choose an area.
+        int offset = 5;
+        List<Collider2D[]> collidersFound = new List<Collider2D[]>();
+        collidersFound.Add(Physics2D.OverlapCircleAll(new Vector2 (tongueOriginPosition.x, tongueOriginPosition.y + offset), radius, foodLayer));
+        collidersFound.Add(Physics2D.OverlapCircleAll(new Vector2(tongueOriginPosition.x + offset, tongueOriginPosition.y + offset), radius, foodLayer));
+        collidersFound.Add(Physics2D.OverlapCircleAll(new Vector2(tongueOriginPosition.x + offset, tongueOriginPosition.y), radius, foodLayer));
+        collidersFound.Add(Physics2D.OverlapCircleAll(new Vector2(tongueOriginPosition.x + offset, tongueOriginPosition.y - offset), radius, foodLayer));
+        collidersFound.Add(Physics2D.OverlapCircleAll(new Vector2(tongueOriginPosition.x, tongueOriginPosition.y - offset), radius, foodLayer));
+        collidersFound.Add(Physics2D.OverlapCircleAll(new Vector2(tongueOriginPosition.x - offset, tongueOriginPosition.y - offset), radius, foodLayer));
+        collidersFound.Add(Physics2D.OverlapCircleAll(new Vector2(tongueOriginPosition.x - offset, tongueOriginPosition.y), radius, foodLayer));
+        collidersFound.Add(Physics2D.OverlapCircleAll(new Vector2(tongueOriginPosition.x - offset, tongueOriginPosition.y + offset), radius, foodLayer));
+
+        Collider2D[] choosenArea = collidersFound[0];
+        for (int indexOfAmount = 0; indexOfAmount < collidersFound.Count; indexOfAmount++)
+        {
+            if (collidersFound[indexOfAmount].Length > choosenArea.Length)
+            {
+                choosenArea = collidersFound[indexOfAmount];
+            }
+        }
+
+        if (choosenArea.Length == 0)
+        {
+            bug = GetNearestEnemy();
+        }
+        else
+        {
+            bug = choosenArea[Random.Range(0, choosenArea.Length)].gameObject;
+        }
+
+        return bug;
+    }
+
+    private Vector2 GetTargetForEdgeTongue()
+    {
+        /*
+        // Target a random bug, if none is found target a random spot.        
+        GameObject bug = GetBugForEdgeTongue();
+        if (bug != null)
+        {
+            return bug.transform.position;
+        }
+        */
+
+        // Random target (not a bug, just a position on the screen).
+        Vector2 targetWorldPosition = Vector2.zero;
+        Vector2 playerWorldPosition = GameManager.instance.player.transform.position;
+        Vector2 xRange = new Vector2(playerWorldPosition.x - 15, playerWorldPosition.x + 15);
+        Vector2 yRange = new Vector2(playerWorldPosition.y - 7, playerWorldPosition.y + 7);
+        targetWorldPosition.x = Random.Range(xRange.x, xRange.y);
+        targetWorldPosition.y = Random.Range(yRange.x, yRange.y);
+
+        // Go in a straight line.
+        /*
+        Vector2 tongueStartLocalPosition = this.transform.localPosition;
+        Vector2 tongueStartWorldPosition = this.transform.position;
+
+        if (tongueStartLocalPosition.x >= 21 || tongueStartLocalPosition.x <= -21) // Starting left or right.
+        {
+            targetWorldPosition.x = range;
+            targetWorldPosition.y = tongueStartWorldPosition.y; // Send tongue straight.
+        }
+        else
+        {
+            targetWorldPosition.x = tongueStartWorldPosition.x; // Send tongue straight.
+            targetWorldPosition.y = range;
+        }
+        */
+        return targetWorldPosition;
+    }
+
     private List<TongueEffect> GetRandomEffects()
     {
         List<TongueEffect> result = new List<TongueEffect>();
@@ -436,7 +591,23 @@ public class WeaponBehaviour : MonoBehaviour
         return result;
     }
 
-    private List<Vector2> GetPositionsTowardsEnemy(GameObject targetEnemy, LineShape lineShape = LineShape.STRAIGHT_LINE, bool stopAtTarget = false, bool inverseValues = false, bool amplitudeScaleWithRange = false)
+    private List<Vector2> GetPositionsTowardsEnemy(GameObject targetEnemy, LineShape lineShape = LineShape.STRAIGHT_LINE, bool stopAtTarget = false, bool inverseValues = false, bool amplitudeScaleWithRange = false, float baseAmplitude = 0.3f)
+    {
+        List<Vector2> result = new List<Vector2>();
+
+        Vector3 position = Vector2.up;
+
+        if (targetEnemy != null)
+        {
+            position = targetEnemy.transform.position;
+        }
+
+        result = GetPositionsTowardsEnemy(position, lineShape, stopAtTarget, inverseValues, amplitudeScaleWithRange, baseAmplitude);
+
+        return result;
+    }
+
+    private List<Vector2> GetPositionsTowardsEnemy(Vector3 targetEnemyVector3, LineShape lineShape = LineShape.STRAIGHT_LINE, bool stopAtTarget = false, bool inverseValues = false, bool amplitudeScaleWithRange = false, float baseAmplitude = 0.3f)
     {
         List<Vector2> result = new List<Vector2>();
         
@@ -444,15 +615,14 @@ public class WeaponBehaviour : MonoBehaviour
         Vector2 direction = Vector2.up;
         float distanceToTarget = actualRange;
 
-        if (targetEnemy != null)
+        if ((Vector2)targetEnemyVector3 != direction)
         {
-            direction = (targetEnemy.transform.position - this.transform.position).normalized;
-            distanceToTarget = (targetEnemy.transform.position - this.transform.position).magnitude;
+            direction = (targetEnemyVector3 - this.transform.position).normalized;
+            distanceToTarget = (targetEnemyVector3 - this.transform.position).magnitude;
         }
 
         float distanceFromFrog = 0;
         float frequency = 0.6f;
-        float baseAmplitude = 0.3f;
         float amplitude = baseAmplitude;
         float t = 0;
         Vector2 upVector = new Vector2(-direction.y, direction.x);
@@ -462,6 +632,7 @@ public class WeaponBehaviour : MonoBehaviour
         Vector2 lastPosition = Vector2.zero;
         float coneAngleInDegrees = 20;
         float scaleWithAmplitudeFactor = Mathf.Tan(Mathf.Deg2Rad * coneAngleInDegrees);
+        float spiralAngle = -5;
         switch (lineShape)
         {
             case LineShape.STRAIGHT_LINE:
@@ -471,7 +642,6 @@ public class WeaponBehaviour : MonoBehaviour
                     distanceFromFrog += 0.1f;
                 }
                 break;
-
             case LineShape.SINUSOID_LINE:
                 frequency = 0.6f;
 
@@ -533,7 +703,6 @@ public class WeaponBehaviour : MonoBehaviour
                     t += 0.1f * frequency;
                 }
                 break;
-
             case LineShape.SQUARE_LINE:
                 float squareLineMoveState = 0; // 0 is going straight, 1 is going up, -1 is going down
                 bool lastMoveWasUp = inverseValues;
@@ -581,7 +750,6 @@ public class WeaponBehaviour : MonoBehaviour
                     result.Add(lastPosition);
                 }
                 break;
-
             case LineShape.LOOPS_LINE:
 
                 //int loopState = (inverseValues ? 3 : 0); // 6 steps
@@ -697,12 +865,9 @@ public class WeaponBehaviour : MonoBehaviour
                     result.Add(lastPosition);
                 }
                 break;
-
-
             case LineShape.SPIRAL_LINE:
                 direction = Vector2.up;
                 lastPosition = Vector2.zero;
-                float spiralAngle = -5;
                 // TODO: implement inverseValues
                 distanceFromFrog = 0;
                 while (distanceFromFrog < actualRange)
@@ -719,6 +884,436 @@ public class WeaponBehaviour : MonoBehaviour
 
                     result.Add(lastPosition);                    
                 }
+                break;
+            case LineShape.SPIRAL_SINUSOID:
+                frequency = 1;
+                baseAmplitude = 2f;
+                t = 0;
+                direction = Vector2.up;
+                lastPosition = Vector2.zero;
+                distanceFromFrog = 0;
+                scaleWithAmplitudeFactor = 0.2f;
+                spiralAngle = -0.8f;
+                while (distanceFromFrog < actualRange)
+                {
+                    Vector2 fromLastToCurrent = (distanceFromFrog * direction.normalized - lastPosition);
+                    Vector3 normalVector = Vector3.Cross(fromLastToCurrent, Vector3.forward);
+
+                    lastPosition = distanceFromFrog * direction.normalized;
+
+                    float x, y;
+                    x = direction.x;
+                    y = direction.y;
+                    direction.x = x * Mathf.Cos(spiralAngle * Mathf.Deg2Rad) - y * Mathf.Sin(spiralAngle * Mathf.Deg2Rad);
+                    direction.y = x * Mathf.Sin(spiralAngle * Mathf.Deg2Rad) + y * Mathf.Cos(spiralAngle * Mathf.Deg2Rad);
+
+                    amplitude = baseAmplitude + distanceFromFrog * scaleWithAmplitudeFactor;
+                    result.Add(lastPosition + amplitude * Mathf.Sin((t * 2 + 1) * Mathf.PI) * new Vector2 (normalVector.x, normalVector.y));
+
+                    distanceFromFrog += 0.04f;
+                    t += 0.1f * frequency;
+                }
+                break;
+            case LineShape.SPIRAL_TRIANGLE:
+                frequency = 12f;
+                amplitude = 2f;
+                t = 0;
+                offsetFromCenterDirection = 1;
+                baseAmplitude = 5f;
+                t = 0;
+                direction = Vector2.up;
+                lastPosition = Vector2.zero;
+                distanceFromFrog = 0;
+                scaleWithAmplitudeFactor = 0.1f;
+                spiralAngle = -1.2f;
+                while (distanceFromFrog < actualRange)
+                {
+                    Vector2 fromLastToCurrent = (distanceFromFrog * direction.normalized - lastPosition);
+                    Vector3 normalVector3 = Vector3.Cross(fromLastToCurrent, Vector3.forward);
+                    Vector2 normalVector = new Vector2(normalVector3.x, normalVector3.y);
+
+                    lastPosition = distanceFromFrog * direction.normalized;
+
+                    float x, y;
+                    x = direction.x;
+                    y = direction.y;
+                    direction.x = x * Mathf.Cos(spiralAngle * Mathf.Deg2Rad) - y * Mathf.Sin(spiralAngle * Mathf.Deg2Rad);
+                    direction.y = x * Mathf.Sin(spiralAngle * Mathf.Deg2Rad) + y * Mathf.Cos(spiralAngle * Mathf.Deg2Rad);
+
+                    amplitude = baseAmplitude + distanceFromFrog * scaleWithAmplitudeFactor;
+
+                    result.Add(distanceFromFrog * direction + offsetFromCenter * normalVector);
+                    if (switched)
+                    {
+                        result.Add(distanceFromFrog * direction + offsetFromCenter * normalVector);
+                        result.Add(distanceFromFrog * direction + offsetFromCenter * normalVector);
+                        switched = false;
+                    }
+
+                    offsetFromCenter += offsetFromCenterDirection * 0.1f * frequency;
+                    if (offsetFromCenter >= amplitude)
+                    {
+                        offsetFromCenter = amplitude;
+                        offsetFromCenterDirection = -1;
+                        switched = true;
+                    }
+                    else if (offsetFromCenter <= -amplitude)
+                    {
+                        offsetFromCenter = -amplitude;
+                        offsetFromCenterDirection = 1;
+                        switched = true;
+                    }
+
+                    distanceFromFrog += 0.04f;
+                    t += 0.1f * frequency;
+                }
+                break;
+            case LineShape.SPIRAL_LOOPS:
+                t = 0;
+                offsetFromCenterDirection = 1;
+                direction = Vector2.up;
+                distanceFromFrog = 0;
+                scaleWithAmplitudeFactor = 0.1f;
+                spiralAngle = -0.7f;
+
+                loopState = 0; // Random.Range(0, 6); // 6 steps, we can start with any
+                lastPosition = Vector2.zero;
+                result.Add(lastPosition);
+                loopAngle = 0;
+
+                loopBigRadius = 1.2f;
+                loopSmallRadius = 0.3f;
+                loopMediumRadius = 0.9f;
+
+                loopRadius = (loopState % 3 == 0) ? loopBigRadius : ((loopState % 3 == 1) ? loopSmallRadius : loopMediumRadius);
+
+                while (distanceFromFrog < actualRange)
+                {
+                    Vector2 fromLastToCurrent = (distanceFromFrog * direction.normalized - lastPosition);
+                    Vector3 normalVector3 = Vector3.Cross(direction.normalized, Vector3.forward);
+                    Vector2 normalVector = new Vector2(normalVector3.x, normalVector3.y);
+
+                    float x, y;
+                    x = direction.x;
+                    y = direction.y;
+                    direction.x = x * Mathf.Cos(spiralAngle * Mathf.Deg2Rad) - y * Mathf.Sin(spiralAngle * Mathf.Deg2Rad);
+                    direction.y = x * Mathf.Sin(spiralAngle * Mathf.Deg2Rad) + y * Mathf.Cos(spiralAngle * Mathf.Deg2Rad);
+
+                    switch (loopState)
+                    {
+                        case 0:
+                            // Move forwards, clockwise
+                            lastPosition += 0.1f * direction * Mathf.Sin(loopAngle * Mathf.Deg2Rad) * loopRadius + 0.1f * normalVector * Mathf.Cos(loopAngle * Mathf.Deg2Rad) * loopRadius;
+                            loopAngle += 10; // Degrees
+                            distanceFromFrog += 0.1f * Mathf.Sin(loopAngle * Mathf.Deg2Rad) * loopRadius;
+                            if (loopAngle > 180)
+                            {
+                                loopAngle = 0;
+                                loopState = 1;
+                                loopRadius = loopSmallRadius;
+                            }
+                            break;
+                        case 1:
+                            // Move backwards, clockwise
+                            lastPosition += -0.1f * direction * Mathf.Sin(loopAngle * Mathf.Deg2Rad) * loopRadius - 0.1f * normalVector * Mathf.Cos(loopAngle * Mathf.Deg2Rad) * loopRadius;
+                            loopAngle += 10; // Degrees
+                            distanceFromFrog -= 0.1f * Mathf.Sin(loopAngle * Mathf.Deg2Rad) * loopRadius;
+                            if (loopAngle > 180)
+                            {
+                                loopAngle = 0;
+                                loopState = 2;
+                                loopRadius = loopMediumRadius;
+                            }
+                            break;
+                        case 2:
+                            // Move forwards, clockwise
+                            lastPosition += 0.1f * direction * Mathf.Sin(loopAngle * Mathf.Deg2Rad) * loopRadius + 0.1f * normalVector * Mathf.Cos(loopAngle * Mathf.Deg2Rad) * loopRadius;
+                            loopAngle += 10; // Degrees
+                            distanceFromFrog += 0.1f * Mathf.Sin(loopAngle * Mathf.Deg2Rad) * loopRadius;
+                            if (loopAngle > 180)
+                            {
+                                loopAngle = 0;
+                                loopState = 3;
+                                loopRadius = loopBigRadius;
+                            }
+                            break;
+                        case 3:
+                            // Move forwards, counter clockwise
+                            lastPosition += 0.1f * direction * Mathf.Sin(loopAngle * Mathf.Deg2Rad) * loopRadius - 0.1f * normalVector * Mathf.Cos(loopAngle * Mathf.Deg2Rad) * loopRadius;
+                            loopAngle += 10; // Degrees
+                            distanceFromFrog += 0.1f * Mathf.Sin(loopAngle * Mathf.Deg2Rad) * loopRadius;
+                            if (loopAngle > 180)
+                            {
+                                loopAngle = 0;
+                                loopState = 4;
+                                loopRadius = loopSmallRadius;
+                            }
+                            break;
+                        case 4:
+                            // Move backwards, counter clockwise
+                            lastPosition += -0.1f * direction * Mathf.Sin(loopAngle * Mathf.Deg2Rad) * loopRadius + 0.1f * normalVector * Mathf.Cos(loopAngle * Mathf.Deg2Rad) * loopRadius;
+                            loopAngle += 10; // Degrees
+                            distanceFromFrog -= 0.1f * Mathf.Sin(loopAngle * Mathf.Deg2Rad) * loopRadius;
+                            if (loopAngle > 180)
+                            {
+                                loopAngle = 0;
+                                loopState = 5;
+                                loopRadius = loopMediumRadius;
+                            }
+                            break;
+                        case 5:
+                            // Move forwards, counter clockwise
+                            lastPosition += 0.1f * direction * Mathf.Sin(loopAngle * Mathf.Deg2Rad) * loopRadius - 0.1f * normalVector * Mathf.Cos(loopAngle * Mathf.Deg2Rad) * loopRadius;
+                            loopAngle += 10; // Degrees
+                            distanceFromFrog += 0.1f * Mathf.Sin(loopAngle * Mathf.Deg2Rad) * loopRadius;
+                            if (loopAngle > 180)
+                            {
+                                loopAngle = 0;
+                                loopState = 0;
+                                loopRadius = loopBigRadius;
+                            }
+                            break;
+                        default:
+                            lastPosition += 0.1f * direction;
+                            loopRadius = loopSmallRadius;
+                            distanceFromFrog += 0.1f;
+                            break;
+                    }
+                    offsetFromCenter += offsetFromCenterDirection * 0.1f * frequency;
+                    result.Add(lastPosition);
+                    distanceFromFrog += 0.04f;
+                    t += 0.1f * frequency;
+                }
+                break;
+            case LineShape.STAR_LINE:
+
+                actualRange *= 0.1f; // Means that the range can be higher and that makes the tip look nicer.
+                
+                // Like the completion star.
+                /*
+                result.Add(new Vector2(0 * actualRange, 0 * actualRange));
+                result.Add(new Vector2(1 * actualRange, 1 * actualRange));
+                result.Add(new Vector2(2 * actualRange, 2 * actualRange));
+                result.Add(new Vector2(2.5f * actualRange, 3 * actualRange));
+                result.Add(new Vector2(2.5f * actualRange, 4 * actualRange));
+                result.Add(new Vector2(1.5f * actualRange, 5 * actualRange));
+                result.Add(new Vector2(0.5f * actualRange, 6 * actualRange));
+                result.Add(new Vector2(-0.5f * actualRange, 6 * actualRange));
+                result.Add(new Vector2(-1.5f * actualRange, 5 * actualRange));
+                result.Add(new Vector2(-2.5f * actualRange, 4 * actualRange));
+                result.Add(new Vector2(-2.5f * actualRange, 3 * actualRange));
+                result.Add(new Vector2(-3.5f * actualRange, 2 * actualRange));
+                result.Add(new Vector2(-4.5f * actualRange, 2 * actualRange));
+                result.Add(new Vector2(-5.5f * actualRange, 2 * actualRange));
+                result.Add(new Vector2(-6.5f * actualRange, 1 * actualRange));
+                result.Add(new Vector2(-6.5f * actualRange, 0 * actualRange));
+                result.Add(new Vector2(-5.5f * actualRange, -1 * actualRange));
+                result.Add(new Vector2(-4.5f * actualRange, -2 * actualRange));
+                result.Add(new Vector2(-4.5f * actualRange, -3 * actualRange));
+                result.Add(new Vector2(-4.5f * actualRange, -4 * actualRange));
+                result.Add(new Vector2(-4.5f * actualRange, -5 * actualRange));
+                result.Add(new Vector2(-3.5f * actualRange, -6 * actualRange));
+                result.Add(new Vector2(-2.5f * actualRange, -6 * actualRange));
+                result.Add(new Vector2(-1.5f * actualRange, -5 * actualRange));
+                result.Add(new Vector2(-0.5f * actualRange, -4 * actualRange));
+                result.Add(new Vector2(0.5f * actualRange, -4 * actualRange));
+                result.Add(new Vector2(1.5f * actualRange, -5 * actualRange));
+                result.Add(new Vector2(2.5f * actualRange, -6 * actualRange));
+                result.Add(new Vector2(3.5f * actualRange, -6 * actualRange));
+                result.Add(new Vector2(4.5f * actualRange, -5 * actualRange));
+                result.Add(new Vector2(4.5f * actualRange, -4 * actualRange));
+                result.Add(new Vector2(4.5f * actualRange, -3 * actualRange));
+                result.Add(new Vector2(4.5f * actualRange, -2 * actualRange));
+                result.Add(new Vector2(5.5f * actualRange, -1 * actualRange));
+                result.Add(new Vector2(6.5f * actualRange, 0 * actualRange));
+                result.Add(new Vector2(6.5f * actualRange, 1 * actualRange));
+                result.Add(new Vector2(5.5f * actualRange, 2 * actualRange));
+                result.Add(new Vector2(4.5f * actualRange, 2 * actualRange));
+                result.Add(new Vector2(3.5f * actualRange, 2 * actualRange));
+                result.Add(new Vector2(2.5f * actualRange, 2 * actualRange));
+                */
+
+                // Pointy star.
+                /*
+                result.Add(new Vector2(0, 0));
+                result.Add(new Vector2(1, 2));
+                result.Add(new Vector2(1, 2));
+                result.Add(new Vector2(1, 2));
+                result.Add(new Vector2(0, 5));
+                result.Add(new Vector2(0, 5));
+                result.Add(new Vector2(0, 5));
+                result.Add(new Vector2(-1, 2));
+                result.Add(new Vector2(-1, 2));
+                result.Add(new Vector2(-1, 2));
+                result.Add(new Vector2(-5, 2));
+                result.Add(new Vector2(-5, 2));
+                result.Add(new Vector2(-5, 2));
+                result.Add(new Vector2(-2, 0));
+                result.Add(new Vector2(-2, 0));
+                result.Add(new Vector2(-2, 0));
+                result.Add(new Vector2(-3, -4));
+                result.Add(new Vector2(-3, -4));
+                result.Add(new Vector2(-3, -4));
+                result.Add(new Vector2(0, -2));
+                result.Add(new Vector2(0, -2));
+                result.Add(new Vector2(0, -2));
+                result.Add(new Vector2(3, -4));
+                result.Add(new Vector2(3, -4));
+                result.Add(new Vector2(3, -4));
+                result.Add(new Vector2(2, 0));
+                result.Add(new Vector2(2, 0));
+                result.Add(new Vector2(2, 0));
+                result.Add(new Vector2(5, 2));
+                result.Add(new Vector2(5, 2));
+                result.Add(new Vector2(5, 2));
+                result.Add(new Vector2(1, 2));
+                */
+
+                /*
+                result.Add(new Vector2(0, 0));
+                result.Add(new Vector2(1, 2));
+                result.Add(new Vector2(1, 2));
+                result.Add(new Vector2(1, 2));
+                result.Add(new Vector2(0.1f, 5)); 
+                result.Add(new Vector2(0.1f, 5)); 
+                result.Add(new Vector2(0.1f, 5));
+                result.Add(new Vector2(0, 5));
+                result.Add(new Vector2(0, 5));
+                result.Add(new Vector2(0, 5));
+                result.Add(new Vector2(-0.1f, 5));
+                result.Add(new Vector2(-0.1f, 5));
+                result.Add(new Vector2(-0.1f, 5));
+                result.Add(new Vector2(-1, 2));
+                result.Add(new Vector2(-1, 2));
+                result.Add(new Vector2(-1, 2));
+                result.Add(new Vector2(-5, 2));
+                result.Add(new Vector2(-5, 2));
+                result.Add(new Vector2(-5, 2));
+                result.Add(new Vector2(-5, 1.9f));
+                result.Add(new Vector2(-5, 1.9f));
+                result.Add(new Vector2(-5, 1.9f));
+                result.Add(new Vector2(-5, 1.8f));
+                result.Add(new Vector2(-5, 1.8f));
+                result.Add(new Vector2(-5, 1.8f));
+                result.Add(new Vector2(-2, 0));
+                result.Add(new Vector2(-2, 0));
+                result.Add(new Vector2(-2, 0));
+                result.Add(new Vector2(-3.1f, -4));
+                result.Add(new Vector2(-3.1f, -4));
+                result.Add(new Vector2(-3.1f, -4));
+                result.Add(new Vector2(-3, -4));
+                result.Add(new Vector2(-3, -4));
+                result.Add(new Vector2(-3, -4));
+                result.Add(new Vector2(-2.9f, -4));
+                result.Add(new Vector2(-2.9f, -4));
+                result.Add(new Vector2(-2.9f, -4));
+                result.Add(new Vector2(0, -2));
+                result.Add(new Vector2(0, -2));
+                result.Add(new Vector2(0, -2));
+                result.Add(new Vector2(2.9f, -4));
+                result.Add(new Vector2(2.9f, -4));
+                result.Add(new Vector2(2.9f, -4));
+                result.Add(new Vector2(3, -4));
+                result.Add(new Vector2(3, -4));
+                result.Add(new Vector2(3, -4));
+                result.Add(new Vector2(3.1f, -4));
+                result.Add(new Vector2(3.1f, -4));
+                result.Add(new Vector2(3.1f, -4));
+                result.Add(new Vector2(2, 0));
+                result.Add(new Vector2(2, 0));
+                result.Add(new Vector2(2, 0));
+                result.Add(new Vector2(5, 1.8f));
+                result.Add(new Vector2(5, 1.8f));
+                result.Add(new Vector2(5, 1.8f));
+                result.Add(new Vector2(5, 1.9f));
+                result.Add(new Vector2(5, 1.9f));
+                result.Add(new Vector2(5, 1.9f));
+                result.Add(new Vector2(5, 2));
+                result.Add(new Vector2(5, 2));
+                result.Add(new Vector2(5, 2));
+                result.Add(new Vector2(1, 2));
+                */
+
+                // Pointy star but with slightly softer corners.
+                result.Add(new Vector2(1.2f * actualRange, 1.7f * actualRange));      // top right corner
+                result.Add(new Vector2(1.2f * actualRange, 1.7f * actualRange));
+                result.Add(new Vector2(1.2f * actualRange, 1.7f * actualRange));
+                result.Add(new Vector2(0.1f * actualRange, 4.9f * actualRange));    // top point
+                result.Add(new Vector2(0.1f * actualRange, 4.9f * actualRange));
+                result.Add(new Vector2(0.1f * actualRange, 4.9f * actualRange));
+                result.Add(new Vector2(0 * actualRange, 5f * actualRange));
+                result.Add(new Vector2(0 * actualRange, 5f * actualRange));
+                result.Add(new Vector2(0 * actualRange, 5f * actualRange));
+                result.Add(new Vector2(-0.1f * actualRange, 4.9f * actualRange));
+                result.Add(new Vector2(-0.1f * actualRange, 4.9f * actualRange));
+                result.Add(new Vector2(-0.1f * actualRange, 4.9f * actualRange));
+                result.Add(new Vector2(-1.2f * actualRange, 1.7f * actualRange));      // top left corner
+                result.Add(new Vector2(-1.2f * actualRange, 1.7f * actualRange));
+                result.Add(new Vector2(-1.2f * actualRange, 1.7f * actualRange));
+                result.Add(new Vector2(-4.8f * actualRange, 1.7f * actualRange));   // left point
+                result.Add(new Vector2(-4.8f * actualRange, 1.7f * actualRange));
+                result.Add(new Vector2(-4.8f * actualRange, 1.7f * actualRange));
+                result.Add(new Vector2(-4.9f * actualRange, 1.6f * actualRange));
+                result.Add(new Vector2(-4.9f * actualRange, 1.6f * actualRange));
+                result.Add(new Vector2(-4.9f * actualRange, 1.6f * actualRange));
+                result.Add(new Vector2(-5 * actualRange, 1.5f * actualRange));
+                result.Add(new Vector2(-5 * actualRange, 1.5f * actualRange));
+                result.Add(new Vector2(-5 * actualRange, 1.5f * actualRange));
+                result.Add(new Vector2(-2 * actualRange, -0.5f * actualRange));         // bottom left corner
+                result.Add(new Vector2(-2 * actualRange, -0.5f * actualRange));
+                result.Add(new Vector2(-2 * actualRange, -0.5f * actualRange));
+                result.Add(new Vector2(-3.1f * actualRange, -3.9f * actualRange));  // bottom left point
+                result.Add(new Vector2(-3.1f * actualRange, -3.9f * actualRange));
+                result.Add(new Vector2(-3.1f * actualRange, -3.9f * actualRange));
+                result.Add(new Vector2(-3 * actualRange, -4 * actualRange));
+                result.Add(new Vector2(-3 * actualRange, -4 * actualRange));
+                result.Add(new Vector2(-3 * actualRange, -4 * actualRange));
+                result.Add(new Vector2(-2.9f * actualRange, -3.9f * actualRange));
+                result.Add(new Vector2(-2.9f * actualRange, -3.9f * actualRange));
+                result.Add(new Vector2(-2.9f * actualRange, -3.9f * actualRange));
+                result.Add(new Vector2(0 * actualRange, -2 * actualRange));         // bottom corner
+                result.Add(new Vector2(0 * actualRange, -2 * actualRange));
+                result.Add(new Vector2(0 * actualRange, -2 * actualRange));
+                result.Add(new Vector2(2.9f * actualRange, -3.9f * actualRange));   // bottom right point
+                result.Add(new Vector2(2.9f * actualRange, -3.9f * actualRange));
+                result.Add(new Vector2(2.9f * actualRange, -3.9f * actualRange));
+                result.Add(new Vector2(3 * actualRange, -4 * actualRange));
+                result.Add(new Vector2(3 * actualRange, -4 * actualRange));
+                result.Add(new Vector2(3 * actualRange, -4 * actualRange));
+                result.Add(new Vector2(3.1f * actualRange, -3.9f * actualRange));
+                result.Add(new Vector2(3.1f * actualRange, -3.9f * actualRange));
+                result.Add(new Vector2(3.1f * actualRange, -3.9f * actualRange));
+                result.Add(new Vector2(2 * actualRange, -0.5f * actualRange));          // bottom right corner
+                result.Add(new Vector2(2 * actualRange, -0.5f * actualRange));
+                result.Add(new Vector2(2 * actualRange, -0.5f * actualRange));
+                result.Add(new Vector2(5 * actualRange, 1.5f * actualRange));       // right point
+                result.Add(new Vector2(5 * actualRange, 1.5f * actualRange));
+                result.Add(new Vector2(5 * actualRange, 1.5f * actualRange));
+                result.Add(new Vector2(4.9f * actualRange, 1.6f * actualRange));
+                result.Add(new Vector2(4.9f * actualRange, 1.6f * actualRange));
+                result.Add(new Vector2(4.9f * actualRange, 1.6f * actualRange));
+                result.Add(new Vector2(4.8f * actualRange, 1.7f * actualRange));
+                result.Add(new Vector2(4.8f * actualRange, 1.7f * actualRange));
+                result.Add(new Vector2(4.8f * actualRange, 1.7f * actualRange));
+                result.Add(new Vector2(1.2f * actualRange, 1.7f * actualRange));       // top right corner
+                result.Add(new Vector2(1.2f * actualRange, 1.7f * actualRange));
+                result.Add(new Vector2(1.2f * actualRange, 1.7f * actualRange));
+
+                if (Random.Range(0, 2) == 0)
+                {
+                    result.Reverse();
+                }
+
+                result.Insert(0, new Vector2(0, 0));
+                result.RemoveAt(result.Count - 1);
+                result.RemoveAt(result.Count - 1);
+
+                for (int index = result.Count - 1; index > 0; index-=3)
+                {
+                    Vector2 inbetween = (result[index] + result[index - 1]) / 2;
+                    result.Insert(index, inbetween);
+                }
+
                 break;
         }
 
@@ -758,17 +1353,30 @@ public class WeaponBehaviour : MonoBehaviour
         return result;
     }
 
-    public void TryAttack()
+    public void TryAttack(float cooldownModifier = 1)
     {
-        float actualCooldown = cooldown * (1 + GameManager.instance.player.GetAttackCooldownBoost());
-        if (!preventAttack && !isAttacking && Time.time - lastAttackTime > actualCooldown)
+        float actualCooldown = (cooldown * cooldownModifier) * (1 + GameManager.instance.player.GetAttackCooldownBoost());
+
+        bool lastAttackWasEnoughTimeAgo = Time.time - lastAttackTime > actualCooldown;
+
+        /*if (tongueType == TongueType.ROTATING || tongueType == TongueType.POISONTATING)
+        {
+            // All tongues of the same type should sync their attacks, we can only launch an attack if all tongues are ready
+            foreach (GameObject otherTongueOfTheSameType in activeTonguesOfSameTypeList)
+            {
+                WeaponBehaviour otherTongueOfTheSameTypeWeaponBehaviourScript = otherTongueOfTheSameType.GetComponent<WeaponBehaviour>();
+                lastAttackWasEnoughTimeAgo &= Time.time - otherTongueOfTheSameTypeWeaponBehaviourScript.lastAttackTime > actualCooldown;
+            }
+        }*/
+
+        if (!preventAttack && !isAttacking && lastAttackWasEnoughTimeAgo)
         {
             GameObject targetEnemy = null;
             List<Vector2> pos = new List<Vector2>();
             List<TongueEffect> effects = new List<TongueEffect>();
 
             // Pick an enemy to target
-            bool tongueDoesTarget = (tongueType == TongueType.CLASSIC || tongueType == TongueType.CURSED || tongueType == TongueType.FREEZE || tongueType == TongueType.POISON || tongueType == TongueType.QUICK || tongueType == TongueType.VAMPIRE || tongueType == TongueType.WIDE);
+            bool tongueDoesTarget = (tongueType == TongueType.CLASSIC || tongueType == TongueType.CURSED || tongueType == TongueType.FREEZE || tongueType == TongueType.POISON || tongueType == TongueType.QUICK || tongueType == TongueType.VAMPIRE || tongueType == TongueType.WIDE || tongueType == TongueType.FROIN || tongueType == TongueType.TRUCE);
             if (tongueDoesTarget)
             {
                 targetEnemy = GetNearestEnemy(tongueTypeIndex + 1);
@@ -794,6 +1402,11 @@ public class WeaponBehaviour : MonoBehaviour
                 {
                     pos = GetPositionsTowardsEnemy(targetEnemy, LineShape.LOOPS_LINE, false);
                     effects.Add(TongueEffect.VAMPIRE);
+                }
+                else if (tongueType == TongueType.TRUCE)
+                {
+                    pos = GetPositionsTowardsEnemy(targetEnemy, LineShape.SQUARE_LINE, false, baseAmplitude: 0.5f);
+                    effects.Add(TongueEffect.TRUCE);
                 }
                 else if (tongueType == TongueType.CURSED)
                 {
@@ -821,6 +1434,11 @@ public class WeaponBehaviour : MonoBehaviour
                     pos = GetPositionsTowardsEnemy(targetEnemy, LineShape.STRAIGHT_LINE, false);
                     effects.Add(TongueEffect.NONE);
                 }
+                else if (tongueType == TongueType.FROIN)
+                {
+                    pos = GetPositionsTowardsEnemy(targetEnemy, LineShape.TRIANGLE_LINE, stopAtTarget: false, amplitudeScaleWithRange: true);
+                    effects.Add(TongueEffect.FROIN);
+                }
                 else
                 {
                     pos = GetPositionsTowardsEnemy(targetEnemy, LineShape.STRAIGHT_LINE, true);
@@ -832,7 +1450,17 @@ public class WeaponBehaviour : MonoBehaviour
                 AttackLine(this.GetComponent<TongueLineRendererBehaviour>());
             }
 
-            if (tongueType == TongueType.RANDOM)
+            if (tongueType == TongueType.DART)
+            {
+                pos = GetPositionsTowardsEnemy(GetNearestBugAverage(), LineShape.STRAIGHT_LINE, stopAtTarget: false);
+                effects.Add(TongueEffect.NONE);
+                this.GetComponent<TongueLineRendererBehaviour>().InitializeTongue(pos, effects);
+                this.GetComponent<TongueLineRendererBehaviour>().DisplayTongue(0);
+
+                AttackLine(this.GetComponent<TongueLineRendererBehaviour>());
+            }
+
+            if (tongueType == TongueType.RANDOM || tongueType == TongueType.ENDLESS)
             {
                 // Set random positions
                 pos = GetRandomPositions();
@@ -841,6 +1469,62 @@ public class WeaponBehaviour : MonoBehaviour
                 this.GetComponent<TongueLineRendererBehaviour>().DisplayTongue(0);
 
                 AttackLine(this.GetComponent<TongueLineRendererBehaviour>());
+            }
+
+            if (tongueType == TongueType.EDGE)
+            {
+                // Get target position and starting position for edge tongue.
+                Vector3 tongueTargetPosition = GetTargetForEdgeTongue();
+                Vector3 localTargetPosition = tongueTargetPosition - GameManager.instance.player.transform.position;
+                this.transform.localPosition = GetRandomEdgeTongueStartPosition(localTargetPosition);
+
+                // Set random positions
+                pos = GetPositionsTowardsEnemy(tongueTargetPosition, LineShape.STRAIGHT_LINE, stopAtTarget: true);
+                effects.Add(TongueEffect.NONE);
+                this.GetComponent<TongueLineRendererBehaviour>().InitializeTongue(pos, effects);
+                this.GetComponent<TongueLineRendererBehaviour>().DisplayTongue(0);
+
+                AttackLine(this.GetComponent<TongueLineRendererBehaviour>());
+            }
+
+            if (tongueType == TongueType.TONGUEZILLA)
+            {
+                bool fromLeft = (Random.Range(0, 2) == 0);
+                float tongueTipRadius = tongueWidth * (1 + GameManager.instance.player.GetAttackSizeBoost());
+                Vector3 tongueTargetPosition = GameManager.instance.player.transform.position + (fromLeft ? new Vector3(-tongueTipRadius - 1,0) : new Vector3(tongueTipRadius+1, 0));
+                Vector3 localTargetPosition = tongueTargetPosition - GameManager.instance.player.transform.position;
+                this.transform.localPosition = fromLeft ? new Vector3(-40, 0) : new Vector3(40, 0); // left or right
+                pos = GetPositionsTowardsEnemy(tongueTargetPosition, LineShape.STRAIGHT_LINE, stopAtTarget: true);
+                effects.Add(TongueEffect.NONE);
+                this.GetComponent<TongueLineRendererBehaviour>().InitializeTongue(pos, effects);
+                this.GetComponent<TongueLineRendererBehaviour>().DisplayTongue(0);
+                AttackLine(this.GetComponent<TongueLineRendererBehaviour>());
+            }
+
+            // Added for the rotatongue frusions
+            if (tongueType == TongueType.POISONTATING)
+            {
+                pos = GetPositionsTowardsEnemy(null, LineShape.SPIRAL_SINUSOID, false);
+                effects.Add(TongueEffect.POISON);
+                this.GetComponent<TongueLineRendererBehaviour>().InitializeTongue(pos, effects);
+                this.GetComponent<TongueLineRendererBehaviour>().DisplayTongue(0);
+                AttackLineRotating(this.GetComponent<TongueLineRendererBehaviour>());
+            }
+            if (tongueType == TongueType.FREEZETATING)
+            {
+                pos = GetPositionsTowardsEnemy(null, LineShape.SPIRAL_TRIANGLE, false);
+                effects.Add(TongueEffect.FREEZE);
+                this.GetComponent<TongueLineRendererBehaviour>().InitializeTongue(pos, effects);
+                this.GetComponent<TongueLineRendererBehaviour>().DisplayTongue(0);
+                AttackLineRotating(this.GetComponent<TongueLineRendererBehaviour>());
+            }
+            if (tongueType == TongueType.VAMPITATING)
+            {
+                pos = GetPositionsTowardsEnemy(null, LineShape.SPIRAL_LOOPS, false);
+                effects.Add(TongueEffect.VAMPIRE);
+                this.GetComponent<TongueLineRendererBehaviour>().InitializeTongue(pos, effects);
+                this.GetComponent<TongueLineRendererBehaviour>().DisplayTongue(0);
+                AttackLineRotating(this.GetComponent<TongueLineRendererBehaviour>());
             }
 
             if (tongueType == TongueType.ROTATING)
@@ -860,6 +1544,15 @@ public class WeaponBehaviour : MonoBehaviour
                 this.GetComponent<TongueLineRendererBehaviour>().DisplayTongue(0);
                 AttackLine(this.GetComponent<TongueLineRendererBehaviour>());
             }
+
+            if (tongueType == TongueType.XP)
+            {
+                pos = GetPositionsTowardsEnemy(null, LineShape.STAR_LINE, stopAtTarget: false);
+                effects.Add(TongueEffect.XP);
+                this.GetComponent<TongueLineRendererBehaviour>().InitializeTongue(pos, effects);
+                this.GetComponent<TongueLineRendererBehaviour>().DisplayTongue(0);
+                AttackLine(this.GetComponent<TongueLineRendererBehaviour>());
+            }
         }
     }
 
@@ -867,6 +1560,7 @@ public class WeaponBehaviour : MonoBehaviour
     {
         eatenFliesCount = 0;
         lastAttackTime = Time.time;
+
         Vector2 direction = GameManager.instance.player.transform.up;
         if (tongueScript != null)
         {
@@ -895,6 +1589,23 @@ public class WeaponBehaviour : MonoBehaviour
         float angle = 0;
         angle += (tongueTypeIndex * 2 * Mathf.PI / tongueTypeCount);
 
+        float offsetWithOtherRotatingTongues = 0;
+        switch (tongueType)
+        {
+            case TongueType.POISONTATING:
+                offsetWithOtherRotatingTongues = 5;
+                break;
+            case TongueType.FREEZETATING:
+                offsetWithOtherRotatingTongues = 10;
+                break;
+            case TongueType.VAMPITATING:
+                offsetWithOtherRotatingTongues = 15;
+                break;
+            default:
+                break;
+        }        
+        angle += offsetWithOtherRotatingTongues;
+
         float tongueGoingInAndOutSpeedFactor = 0.5f;
         
         while (isTongueGoingOut)
@@ -906,7 +1617,7 @@ public class WeaponBehaviour : MonoBehaviour
             TongueLineRendererBehaviour tongueLineScript = this.GetComponent<TongueLineRendererBehaviour>();
             if (tongueLineScript != null)
             {
-                tongueLineScript.SetLineRenderersWidth(actualWidth, outlineWeight, tongueLength * t, tongueType != TongueType.CAT);
+                tongueLineScript.SetLineRenderersWidth(actualWidth, outlineWeight, tongueLength * t, (tongueType != TongueType.CAT && tongueType != TongueType.TONGUEZILLA));
             }
 
             if (t <= 1)
@@ -932,7 +1643,6 @@ public class WeaponBehaviour : MonoBehaviour
                 }
             }
 
-
             actualAttackSpeed = attackSpeed * (1 + GameManager.instance.player.GetAttackSpeedBoost());
             angle += actualAttackSpeed * Time.fixedDeltaTime;
 
@@ -950,7 +1660,7 @@ public class WeaponBehaviour : MonoBehaviour
             TongueLineRendererBehaviour tongueLineScript = this.GetComponent<TongueLineRendererBehaviour>();
             if (tongueLineScript != null)
             {
-                tongueLineScript.SetLineRenderersWidth(actualWidth, outlineWeight, tongueLength * t, tongueType != TongueType.CAT);
+                tongueLineScript.SetLineRenderersWidth(actualWidth, outlineWeight, tongueLength * t, (tongueType != TongueType.CAT && tongueType != TongueType.TONGUEZILLA));
             }
 
             tongueScript.DisplayTongue(t);
@@ -1057,7 +1767,7 @@ public class WeaponBehaviour : MonoBehaviour
             TongueLineRendererBehaviour tongueLineScript = this.GetComponent<TongueLineRendererBehaviour>();
             if (tongueLineScript != null)
             {
-                tongueLineScript.SetLineRenderersWidth(actualWidth, outlineWeight, actualRange * t, tongueType != TongueType.CAT);
+                tongueLineScript.SetLineRenderersWidth(actualWidth, outlineWeight, actualRange * t, (tongueType != TongueType.CAT && tongueType != TongueType.TONGUEZILLA));
             }
 
             // Display tongue
@@ -1070,6 +1780,19 @@ public class WeaponBehaviour : MonoBehaviour
                 this.transform.localRotation = RunManager.instance.player.transform.localRotation;
             }
 
+            // Make the edge tongue stay stuck to the ground for duration after it has fully gone out.
+            if ((tongueType == TongueType.EDGE || tongueType == TongueType.XP) && t >= 1)
+            {
+                float durationPassed = 0;
+                while (durationPassed <= duration)
+                {
+                    // Display tongue
+                    tongueScript.DisplayTongue(1);
+                    durationPassed += Time.fixedDeltaTime;
+                    yield return new WaitForFixedUpdate();
+                }
+            }
+
             yield return new WaitForFixedUpdate();
             if (t >= 1)
             {
@@ -1077,6 +1800,7 @@ public class WeaponBehaviour : MonoBehaviour
                 isTongueGoingOut = false;
             }
         }
+
         while (t > 0)
         {
             // Set width
@@ -1086,7 +1810,7 @@ public class WeaponBehaviour : MonoBehaviour
             TongueLineRendererBehaviour tongueLineScript = this.GetComponent<TongueLineRendererBehaviour>();
             if (tongueLineScript != null)
             {
-                tongueLineScript.SetLineRenderersWidth(actualWidth, outlineWeight, actualRange * t, tongueType != TongueType.CAT);
+                tongueLineScript.SetLineRenderersWidth(actualWidth, outlineWeight, actualRange * t, (tongueType != TongueType.CAT && tongueType != TongueType.TONGUEZILLA));
             }
 
             // Display tongue
@@ -1227,7 +1951,7 @@ public class WeaponBehaviour : MonoBehaviour
         if (!enemyName.Equals(EnemiesManager.pooledEnemyNameStr) && !enemiesHitNamesList.Contains(enemyName))
         {
             enemiesHitNamesList.Add(enemyName); // to prevent a single tongue to hit the same enemy multiple times
-            if (tongueType == TongueType.ROTATING)
+            if (tongueType == TongueType.ROTATING || tongueType == TongueType.POISONTATING || tongueType == TongueType.FREEZETATING || tongueType == TongueType.VAMPITATING)
             {
                 float actualAttackSpeed = attackSpeed * (1 + GameManager.instance.player.GetAttackSpeedBoost());
                 StartCoroutine(RemoveEnemyNameWithDelay(enemyName, 1.0f / actualAttackSpeed));
@@ -1239,6 +1963,7 @@ public class WeaponBehaviour : MonoBehaviour
             TongueEffect activeEffect = TongueEffect.NONE;
             switch (tongueType)
             {
+                case TongueType.ENDLESS:
                 case TongueType.RANDOM:
                     TongueLineRendererBehaviour script = this.GetComponent<TongueLineRendererBehaviour>();
                     activeEffect = script.GetEffectFromTip();
@@ -1262,20 +1987,32 @@ public class WeaponBehaviour : MonoBehaviour
                 case TongueType.CURSED:
                     activeEffect = TongueEffect.CURSE;
                     break;
+                case TongueType.TRUCE:
+                    activeEffect = TongueEffect.TRUCE;
+                    break;
                 case TongueType.VAMPIRE:
+                case TongueType.VAMPITATING:
                     activeEffect = TongueEffect.VAMPIRE;
                     break;
                 case TongueType.POISON:
+                case TongueType.POISONTATING:
                     activeEffect = TongueEffect.POISON;
                     break;
                 case TongueType.FREEZE:
+                case TongueType.FREEZETATING:
                     activeEffect = TongueEffect.FREEZE;
+                    break;
+                case TongueType.FROIN:
+                    activeEffect = TongueEffect.FROIN;
+                    break;
+                case TongueType.XP:
+                    activeEffect = TongueEffect.XP;
                     break;
             }
 
             // curse part, increase enemy speed
             bool tongueIsCursedTongueAndCurseIsActive = (tongueType == TongueType.CURSED && isCurseEffectActive);
-            bool tongueIsRandomTongueAndEffectIsCurse = (tongueType == TongueType.RANDOM && activeEffect == TongueEffect.CURSE);
+            bool tongueIsRandomTongueAndEffectIsCurse = ((tongueType == TongueType.RANDOM || tongueType == TongueType.ENDLESS) && activeEffect == TongueEffect.CURSE);
             if (tongueIsCursedTongueAndCurseIsActive)
             {
                 activeEffect = TongueEffect.CURSE;
@@ -1283,8 +2020,9 @@ public class WeaponBehaviour : MonoBehaviour
             }
 
             bool vampireEffect = (activeEffect == TongueEffect.VAMPIRE);
+            bool truceEffect = (activeEffect == TongueEffect.TRUCE);
             bool enemyIsDead = EnemiesManager.instance.DamageEnemy(enemyName, actualDamage, this.transform, 
-                applyVampireEffect: vampireEffect, applyFreezeEffect: (activeEffect == TongueEffect.FREEZE), applyCurse: (tongueIsCursedTongueAndCurseIsActive || tongueIsRandomTongueAndEffectIsCurse), poisonSource: (activeEffect == TongueEffect.POISON));
+                applyVampireEffect: vampireEffect, applyFreezeEffect: (activeEffect == TongueEffect.FREEZE), applyCurse: (tongueIsCursedTongueAndCurseIsActive || tongueIsRandomTongueAndEffectIsCurse), poisonSource: (activeEffect == TongueEffect.POISON), applyFroinEffect: (activeEffect == TongueEffect.FROIN), applyXPEffect: (activeEffect == TongueEffect.XP), applyTruceEffect: truceEffect);
 
             // vampire part, absorb part of damage done
             if (vampireEffect)
@@ -1326,6 +2064,30 @@ public class WeaponBehaviour : MonoBehaviour
                 // Tongue is the random tongue and it hits on a cursed part of the tongue
                 // Duration is less than the overall duration (otherwise, that tongue becomes too bad)
                 EnemiesManager.instance.ApplyCurseEffect(enemyName, actualStatusDuration / 5);
+            }
+
+            // truce part, switch to directionless movement pattern
+            if (activeEffect == TongueEffect.TRUCE)
+            {
+                EnemiesManager.instance.ApplyTruceEffect(enemyName);
+            }
+
+            // Froin part, make the enemy drop a single froin.
+            if (activeEffect == TongueEffect.FROIN)
+            {
+                if (!enemyIsDead)
+                {
+                    EnemiesManager.instance.ApplyFroinEffect(enemyName, 1);
+                }
+            }
+
+            // XP part, make the enemy drop a single XP.
+            if (activeEffect == TongueEffect.XP)
+            {
+                if (!enemyIsDead)
+                {
+                    EnemiesManager.instance.ApplyXPEffect(enemyName, 1);
+                }
             }
 
             if (enemyIsDead)

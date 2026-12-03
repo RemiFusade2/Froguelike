@@ -36,6 +36,12 @@ public class RunItemData : ScriptableObject
     [Tooltip("Is this item available in the demo?")]
     public bool partOfDemo;
 
+    [Header("Optional - Frusion settings")]
+    [Tooltip("A list of all the items that you need in order to get this 'frused' item offered as an option")]
+    public List<RunItemData> frusionRequirementList;
+    [Tooltip("A boolean to have the required items be max level before the frusion is offered")]
+    public bool frusionRequirementsRequireMaxLevel;
+
     #region overrides
 
     /// <summary>
@@ -115,6 +121,10 @@ public class RunItemData : ScriptableObject
         {
             itemType = RunItemType.WEAPON;
         }
+        if (this is RunPermanentUpgradeItemData)
+        {
+            itemType = RunItemType.PERMANENT_UPGRADE;
+        }
 
         return itemType;
     }
@@ -130,6 +140,10 @@ public class RunItemData : ScriptableObject
         if (this is RunWeaponItemData && (this as RunWeaponItemData).weaponBoostLevels.Count > 0 && (this as RunWeaponItemData).weaponBoostLevels[0].weaponStatUpgrades.statsList.Count > 0)
         {
             order = (int)(this as RunWeaponItemData).weaponBoostLevels[0].weaponStatUpgrades.statsList[0].stat;
+        }
+        if (this is RunPermanentUpgradeItemData && (this as RunPermanentUpgradeItemData).effect.statUpgrades.statsList.Count > 0)
+        {
+            order = (int)(this as RunPermanentUpgradeItemData).effect.statUpgrades.statsList[0].stat;
         }
 
         return order;
