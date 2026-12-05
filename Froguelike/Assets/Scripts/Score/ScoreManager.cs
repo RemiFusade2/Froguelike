@@ -107,16 +107,14 @@ public class ScoreManager : MonoBehaviour
                     if (i == chaptersPlayed.Count - 1 && playedTimeLatestChapter != chapterTime)
                     {
                         // For the last chapter if the run was not won.
-                        int chapterMinutes = playedTimeLatestChapter / 60;
-                        int chapterSeconds = playedTimeLatestChapter % 60;
-                        chaptersTimeTextList[i].text = chapterMinutes.ToString("00") + ":" + chapterSeconds.ToString("00");
+                        System.TimeSpan thisTime = new System.TimeSpan(0, 0, Mathf.RoundToInt(playedTimeLatestChapter));
+                        chaptersTimeTextList[i].text = thisTime >= new System.TimeSpan(1, 0, 0) ? thisTime.ToString("h\\:mm\\:ss") : thisTime.ToString("m\\:ss");
                         totalTime += playedTimeLatestChapter;
                     }
                     else
                     {
-                        int chapterMinutes = chapterTime / 60;
-                        int chapterSeconds = chapterTime % 60;
-                        chaptersTimeTextList[i].text = chapterMinutes.ToString("00") + ":" + chapterSeconds.ToString("00");
+                        System.TimeSpan thisTime = new System.TimeSpan(0, 0, Mathf.RoundToInt(chapterTime));
+                        chaptersTimeTextList[i].text = thisTime >= new System.TimeSpan(1, 0, 0) ? thisTime.ToString("h\\:mm\\:ss") : thisTime.ToString("m\\:ss");
                         totalTime += chapterTime;
                     }
 
@@ -137,12 +135,11 @@ public class ScoreManager : MonoBehaviour
 
             // Chapter time.
             // For the last chapter if the run was not won.
+            System.TimeSpan thisTime = new System.TimeSpan(0, 0, Mathf.RoundToInt(playedTimeLatestChapter));
+            chaptersTimeTextList[0].text = thisTime >= new System.TimeSpan(1, 0, 0) ? thisTime.ToString("h\\:mm\\:ss") : thisTime.ToString("m\\:ss");
             totalTime = playedTimeLatestChapter;
-            int chapterMinutes = playedTimeLatestChapter / 60;
-            int chapterSeconds = playedTimeLatestChapter % 60;
-            chaptersTimeTextList[0].text = chapterMinutes.ToString("00") + ":" + chapterSeconds.ToString("00");
 
-            scoreLog += $"Chapter - Endless - Kills: {chapterKillCounts[0]}\n"; // TODO
+            scoreLog += $"Chapter - Endless - Kills: {chapterKillCounts[0]}\n";
         }
 
         // Display total kill count
@@ -150,9 +147,8 @@ public class ScoreManager : MonoBehaviour
         totalScoreText.text = totalScore.ToString();
 
         // Display total time.
-        int totalMinutes = totalTime / 60;
-        int totalSeconds = totalTime % 60;
-        totalTimeText.text = totalMinutes.ToString("00") + ":" + totalSeconds.ToString("00");
+        System.TimeSpan realTotalTime = new System.TimeSpan(0, 0, Mathf.RoundToInt(totalTime));
+        totalTimeText.text = realTotalTime >= new System.TimeSpan(1, 0, 0) ? realTotalTime.ToString("h\\:mm\\:ss") : realTotalTime.ToString("m\\:ss");
 
         // Display collected currency.
         currencyCollectedText.text = Tools.FormatCurrency(currencyCollected, DataManager.instance.currencySymbol);

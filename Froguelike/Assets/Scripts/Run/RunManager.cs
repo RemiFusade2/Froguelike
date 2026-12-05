@@ -1110,7 +1110,7 @@ public class RunManager : MonoBehaviour
             timerText.color = timerTextColorAfterEndOfChapter;
             time = new System.TimeSpan(0, 0, Mathf.RoundToInt(delayAfterEndOfChapter + remainingTime)); // remainingTime is negative
         }
-        timerText.text = timerPrefix + time.ToString("m\\:ss");
+        timerText.text = timerPrefix + (time >= new System.TimeSpan(1 , 0, 0) ? time.ToString("h\\:mm\\:ss") : time.ToString("m\\:ss"));
     }
 
     private void SetEatenCount(int eatenBugs)
